@@ -213,9 +213,9 @@ metadata/_custom_type_script = "uid://5011o82cme25"
 
 [node name="ShortCharacter2D" type="CharacterBody2D" parent="." unique_id=193599921]
 script = ExtResource("16_wrlcw")
-gravity_on = null
-walk_on = true
-walk_left_action = &"walk_left"
+move_on = true
+move_left = &"walk_left"
+move_right = &"walk_right"
 metadata/_custom_type_script = "uid://cdk2nlm2eovhs"
 
 [node name="DeleteButton" type="Button" parent="." unique_id=685655873]
