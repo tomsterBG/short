@@ -265,19 +265,20 @@ static func average_property(objects: Array[Object], property: StringName) -> fl
 	
 	return sum_property(objects, property) / objects.size()
 
-## Picks a random element from [param weighted_array] according to its [param weighted_array.weight]. All weights must be positive [float]s.
-##[br]If [param shuffle] is [code]true[/code], [param weighted_array] will be shuffled.
+## Picks a random element from [param weighted_array] according to its [member WeightedValue.weight]. All weights must be positive [float]s.
+##[br]You can set [param random_number] to a value between [code]0.0[/code] and [code]1.0[/code] (inclusive) to control the outcome, where [code]0.0[/code] represents the first element in [param weighted_array] and [code]1.0[/code] represents the last, and any value in-between corresponds to the weights of each element. This is useful for getting deterministic results.
 ##[br][br][b]Note:[/b] See also [method Array.pick_random] which is more commonly used.
 ##[br][br][b]Note:[/b] This is useful for music playlists, loot drops and more.
-static func pick_random(weighted_array: Array[WeightedValue], shuffle := true) -> WeightedValue:
+static func pick_random(weighted_array: Array[WeightedValue], random_number := randf()) -> WeightedValue:
 	assert(weighted_array.all(func(weighted_value: WeightedValue) -> bool: return weighted_value.weight >= 0.0), "All weights must be positive [float]s.")
+	assert(random_number == clampf(random_number, 0.0, 1.0), "Random number must be between 0 and 1 (inclusive).")
 	var total_weight: float
 	total_weight = weighted_array.reduce(func(sum: float, weighted_value: WeightedValue) -> float: return sum + weighted_value.weight, total_weight)
-	if shuffle: weighted_array.shuffle()
-	var random_number := randf_range(0.0, total_weight)
+	random_number = random_number * total_weight
 	var current_weight := 0.0
 	
 	for weighted_value in weighted_array:
+		if weighted_value.weight <= 0.0: continue
 		current_weight += weighted_value.weight
 		if random_number <= current_weight:
 			return weighted_value

@@ -116,6 +116,15 @@ func test_pick_random():
 		ArrayLib.WeightedValue.new(objects_read[3], 0.0),
 	]
 	assert_eq(ArrayLib.pick_random(weighted_array).value, objects_read[2])
+	assert_eq(ArrayLib.pick_random(weighted_array, 0.0).value, objects_read[2])
+	
+	weighted_array = [
+		ArrayLib.WeightedValue.new(objects_read[0], 1.0),
+		ArrayLib.WeightedValue.new(objects_read[1], 1.0),
+		ArrayLib.WeightedValue.new(objects_read[2], 1.0),
+		ArrayLib.WeightedValue.new(objects_read[3], 1.0),
+	]
+	assert_eq(ArrayLib.pick_random(weighted_array, 0.4).value, objects_read[1])
 
 func test_move():
 	var properties := ArrayLib.get_objects_property(objects_read, ^"gizmo_extents")
