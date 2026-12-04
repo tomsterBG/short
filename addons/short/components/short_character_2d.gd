@@ -31,6 +31,14 @@ enum SimulationMode {
 	MANUAL,
 }
 
+## Controls how acceleration and deceleration are configured.
+enum MoveAccelMode {
+	## Uses [member move_acceleration] and [member move_deceleration] in [code]pixels/second^2[/code].
+	ACCELERATION,
+	## Uses [member move_accel_time] and [member move_decel_time] in [code]seconds[/code] to reach or stop from [member move_speed].
+	TIME,
+}
+
 ## Controls how jump strength is configured.
 enum JumpStrengthMode {
 	## Uses [member jump_height] in [code]pixels[/code] and gravity to compute launch speed.
@@ -70,11 +78,20 @@ enum JumpStrengthMode {
 ## Enables gradual acceleration and deceleration instead of instant velocity changes.
 @export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_accel_on: bool = false
 
-## Acceleration in [code]pixels/second^2[/code] when moving.
-@export_custom(PROPERTY_HINT_NONE, "suffix:px/s²") var move_acceleration: float = 1800.0: set = set_move_acceleration
+## Determines which acceleration values remain fixed when [member move_speed] changes.
+@export var move_accel_mode: MoveAccelMode = MoveAccelMode.ACCELERATION
 
-## Deceleration in [code]pixels/second^2[/code] when no move input is held.
-@export_custom(PROPERTY_HINT_NONE, "suffix:px/s²") var move_deceleration: float = 1800.0: set = set_move_deceleration
+## Acceleration in [code]pixels/second^2[/code] when moving. Synchronized with [member move_accel_time].
+@export_custom(PROPERTY_HINT_NONE, "suffix:px/s²") var move_acceleration: float = 1500.0: set = set_move_acceleration
+
+## Deceleration in [code]pixels/second^2[/code] when no move input is held. Synchronized with [member move_decel_time].
+@export_custom(PROPERTY_HINT_NONE, "suffix:px/s²") var move_deceleration: float = 1500.0: set = set_move_deceleration
+
+## Time in [code]seconds[/code] to reach [member move_speed] from rest. Synchronized with [member move_acceleration].
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var move_accel_time: float = 0.2: set = set_move_accel_time
+
+## Time in [code]seconds[/code] to stop from [member move_speed]. Synchronized with [member move_deceleration].
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var move_decel_time: float = 0.2: set = set_move_decel_time
 
 @export_subgroup("Speed Modifiers", "move_")
 
@@ -109,16 +126,24 @@ enum JumpStrengthMode {
 ## Input action for jumping.
 @export_custom(PROPERTY_HINT_INPUT_NAME, "") var jump_action: StringName = &"": set = set_jump_action
 
-## Determines whether [member jump_height] or [member jump_velocity] defines jump strength.
+## Determines whether [member jump_height] or [member jump_velocity] remains fixed when gravity changes, and which defines launch speed.
 @export var jump_strength_mode: JumpStrengthMode = JumpStrengthMode.HEIGHT: set = set_jump_strength_mode
 
-## Desired jump peak height in [code]pixels[/code] when [member jump_strength_mode] is [constant JumpStrengthMode.HEIGHT].
-@export_custom(PROPERTY_HINT_NONE, "suffix:px") var jump_height: float = 120.0: set = set_jump_height
+## Desired jump peak height in [code]pixels[/code]. Synchronized with [member jump_velocity].
+@export_custom(PROPERTY_HINT_NONE, "suffix:px") var jump_height: float = 90.0: set = set_jump_height
 
-## Direct launch speed in [code]pixels/second[/code] when [member jump_strength_mode] is [constant JumpStrengthMode.VELOCITY].
-@export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var jump_velocity: float = 400.0: set = set_jump_velocity
+## Direct launch speed in [code]pixels/second[/code]. Synchronized with [member jump_height].
+@export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var jump_velocity: float = 420.0: set = set_jump_velocity
+
+## Maximum number of mid-air jumps allowed after leaving the floor. Reset when [method CharacterBody2D.is_on_floor] is [code]true[/code].
+@export var jump_max_air_jumps: int = 0: set = set_jump_max_air_jumps
+
+## Remaining mid-air jumps. Reset to [member jump_max_air_jumps] when grounded.
+var jump_air_jumps_left: int = 0: set = set_jump_air_jumps_left
 
 var _jump_queued: bool = false
+var _is_syncing: bool = false
+var _physics_stepped: bool = false
 #endregion variables
 
 
@@ -129,6 +154,15 @@ func set_move_on(value: bool) -> void:
 
 func set_move_speed(value: float) -> void:
 	move_speed = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	if move_accel_mode == MoveAccelMode.ACCELERATION:
+		_sync_accel_time_from_rate()
+		_sync_decel_time_from_rate()
+	else: # MoveAccelMode.TIME
+		_sync_accel_rate_from_time()
+		_sync_decel_rate_from_time()
+	_is_syncing = false
 
 func set_move_left(value: StringName) -> void:
 	move_left = value
@@ -148,9 +182,31 @@ func set_move_down(value: StringName) -> void:
 
 func set_move_acceleration(value: float) -> void:
 	move_acceleration = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	_sync_accel_time_from_rate()
+	_is_syncing = false
 
 func set_move_deceleration(value: float) -> void:
 	move_deceleration = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	_sync_decel_time_from_rate()
+	_is_syncing = false
+
+func set_move_accel_time(value: float) -> void:
+	move_accel_time = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	_sync_accel_rate_from_time()
+	_is_syncing = false
+
+func set_move_decel_time(value: float) -> void:
+	move_decel_time = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	_sync_decel_rate_from_time()
+	_is_syncing = false
 
 func set_move_speed_on(value: bool) -> void:
 	move_speed_on = value
@@ -170,6 +226,13 @@ func set_gravity_on(value: bool) -> void:
 
 func set_gravity_multiplier(value: float) -> void:
 	gravity_multiplier = value
+	if !_is_syncing:
+		_is_syncing = true
+		if jump_strength_mode == JumpStrengthMode.HEIGHT:
+			_sync_jump_velocity_from_height()
+		else: # JumpStrengthMode.VELOCITY
+			_sync_jump_height_from_velocity()
+		_is_syncing = false
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
 func set_jump_on(value: bool) -> void:
@@ -186,9 +249,27 @@ func set_jump_strength_mode(value: JumpStrengthMode) -> void:
 
 func set_jump_height(value: float) -> void:
 	jump_height = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	_sync_jump_velocity_from_height()
+	_is_syncing = false
 
 func set_jump_velocity(value: float) -> void:
 	jump_velocity = maxf(value, 0.0)
+	if _is_syncing: return
+	_is_syncing = true
+	_sync_jump_height_from_velocity()
+	_is_syncing = false
+
+func set_jump_max_air_jumps(value: int) -> void:
+	jump_max_air_jumps = maxi(value, 0)
+	if !is_node_ready() or is_on_floor():
+		jump_air_jumps_left = jump_max_air_jumps
+	else:
+		jump_air_jumps_left = mini(jump_air_jumps_left, jump_max_air_jumps)
+
+func set_jump_air_jumps_left(value: int) -> void:
+	jump_air_jumps_left = clampi(value, 0, jump_max_air_jumps)
 #endregion setters
 
 
@@ -219,7 +300,9 @@ func get_move_speed_multi() -> float:
 func get_jump_speed() -> float:
 	if jump_strength_mode == JumpStrengthMode.VELOCITY:
 		return jump_velocity
-	var gravity_mag: float = get_gravity().length() * maxf(gravity_multiplier, 0.0)
+	if gravity_multiplier <= 0.0:
+		return 0.0
+	var gravity_mag: float = _get_effective_gravity().length()
 	if gravity_mag <= 0.0:
 		return 0.0
 	return sqrt(2.0 * gravity_mag * jump_height)
@@ -227,9 +310,9 @@ func get_jump_speed() -> float:
 
 
 #region methods
-## Returns [code]true[/code] if the character is currently allowed to jump. Override to customize jump conditions (such as double jumps or coyote time).
+## Returns [code]true[/code] if the character is currently allowed to jump. Override to customize jump conditions (such as coyote time).
 func can_jump() -> bool:
-	return is_on_floor()
+	return is_on_floor() or jump_air_jumps_left > 0
 
 ## Attempts to jump if [method can_jump] returns [code]true[/code]. Returns [code]true[/code] if the jump executed.
 func jump() -> bool:
@@ -244,47 +327,46 @@ func calculate_velocity(current_velocity: Vector2, delta: float, move_direction:
 	var result: Vector2 = current_velocity
 	
 	if gravity_on:
-		result += get_gravity() * gravity_multiplier * delta
+		result += _get_effective_gravity() * delta
 	
 	if move_on:
 		var target_speed: float = move_speed * speed_multi
 		if motion_mode == MOTION_MODE_FLOATING:
 			var target_vel: Vector2 = move_direction * target_speed
-			if move_accel_on:
-				var rate: float = move_deceleration if move_direction.is_zero_approx() else move_acceleration
-				result = result.move_toward(target_vel, rate * delta)
-			else:
-				result = target_vel
-		else:
+			result = _approach_velocity(result, target_vel, move_direction.is_zero_approx(), delta)
+		else: # MOTION_MODE_GROUNDED
 			var up: Vector2 = _get_safe_up_direction()
 			var vertical_vel: Vector2 = result.project(up)
 			var horizontal_vel: Vector2 = result - vertical_vel
 			var right: Vector2 = Vector2(-up.y, up.x)
 			var target_horizontal: Vector2 = right * move_direction.x * target_speed
-			if move_accel_on:
-				var rate: float = move_deceleration if is_zero_approx(move_direction.x) else move_acceleration
-				horizontal_vel = horizontal_vel.move_toward(target_horizontal, rate * delta)
-			else:
-				horizontal_vel = target_horizontal
+			horizontal_vel = _approach_velocity(horizontal_vel, target_horizontal, is_zero_approx(move_direction.x), delta)
 			result = horizontal_vel + vertical_vel
 	
 	return result
 
-## Runs one simulation step: updates [member CharacterBody2D.velocity], handles queued jumps, and calls [method CharacterBody2D.move_and_slide].
+## Runs one simulation step: updates [member CharacterBody2D.velocity], handles queued jumps, calls [method CharacterBody2D.move_and_slide], and refreshes [member jump_air_jumps_left].
 func simulate_movement(delta: float, move_direction: Vector2 = get_move_direction(), speed_multi: float = get_move_speed_multi()) -> void:
 	velocity = calculate_velocity(velocity, delta, move_direction, speed_multi)
 	if jump_on and _jump_queued:
 		_jump_queued = false
 		jump()
 	move_and_slide()
+	if is_on_floor():
+		jump_air_jumps_left = jump_max_air_jumps
 #endregion methods
 
 
 #region virtual
 ## Virtual method executed when [method jump] succeeds. Override to replace or extend jump behavior.
 func _jump_logic() -> void:
+	if !is_on_floor():
+		jump_air_jumps_left -= 1
 	var up: Vector2 = _get_safe_up_direction()
 	velocity = velocity.slide(up) + up * get_jump_speed()
+
+func _ready() -> void:
+	jump_air_jumps_left = jump_max_air_jumps
 
 func _set(property: StringName, _value: Variant) -> bool:
 	if !Engine.is_editor_hint(): return false
@@ -303,8 +385,13 @@ func _process(delta: float) -> void:
 	simulate_movement(delta)
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint() or simulation_mode != SimulationMode.PHYSICS_PROCESS: return
-	simulate_movement(delta)
+	if Engine.is_editor_hint(): return
+	if simulation_mode == SimulationMode.PHYSICS_PROCESS:
+		simulate_movement(delta)
+	_physics_stepped = true
+
+func _exit_tree() -> void:
+	_physics_stepped = false
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []
@@ -335,6 +422,59 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 #region internal
+func _approach_velocity(current: Vector2, target: Vector2, is_decelerating: bool, delta: float) -> Vector2:
+	if !move_accel_on:
+		return target
+	var rate: float = move_deceleration if is_decelerating else move_acceleration
+	if is_inf(rate):
+		return target
+	if delta <= 0.0:
+		return current
+	return current.move_toward(target, rate * delta)
+
+func _sync_accel_time_from_rate() -> void:
+	if move_acceleration <= 0.0:
+		move_accel_time = INF if move_speed > 0.0 else 0.0
+	else:
+		move_accel_time = move_speed / move_acceleration
+
+func _sync_accel_rate_from_time() -> void:
+	if move_accel_time <= 0.0:
+		move_acceleration = INF
+	else:
+		move_acceleration = move_speed / move_accel_time
+
+func _sync_decel_time_from_rate() -> void:
+	if move_deceleration <= 0.0:
+		move_decel_time = INF if move_speed > 0.0 else 0.0
+	else:
+		move_decel_time = move_speed / move_deceleration
+
+func _sync_decel_rate_from_time() -> void:
+	if move_decel_time <= 0.0:
+		move_deceleration = INF
+	else:
+		move_deceleration = move_speed / move_decel_time
+
+func _sync_jump_velocity_from_height() -> void:
+	var gravity_mag: float = _get_configured_gravity().length() * maxf(gravity_multiplier, 0.0)
+	jump_velocity = sqrt(2.0 * gravity_mag * jump_height) if gravity_mag > 0.0 else 0.0
+
+func _sync_jump_height_from_velocity() -> void:
+	var gravity_mag: float = _get_configured_gravity().length() * maxf(gravity_multiplier, 0.0)
+	jump_height = (jump_velocity * jump_velocity) / (2.0 * gravity_mag) if gravity_mag > 0.0 else 0.0
+
+# IDEAS: Move to Physics or Helper.
+func _get_configured_gravity() -> Vector2:
+	var gravity_vector: Vector2 = ProjectSettings.get_setting("physics/2d/default_gravity_vector", Vector2.DOWN)
+	var gravity_strength: float = ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
+	return gravity_vector * gravity_strength
+
+func _get_effective_gravity() -> Vector2:
+	if !Engine.is_editor_hint() and is_inside_tree() and _physics_stepped:
+		return get_gravity() * gravity_multiplier
+	return _get_configured_gravity() * gravity_multiplier
+
 func _get_safe_up_direction() -> Vector2:
 	return up_direction.normalized() if !up_direction.is_zero_approx() else Vector2.UP
 #endregion internal
