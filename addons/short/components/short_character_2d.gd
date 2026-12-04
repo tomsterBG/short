@@ -157,11 +157,11 @@ func set_move_speed(value: float) -> void:
 	if _is_syncing: return
 	_is_syncing = true
 	if move_accel_mode == MoveAccelMode.ACCELERATION:
-		_sync_accel_time_from_rate()
-		_sync_decel_time_from_rate()
+		move_accel_time = _rate_to_time(move_acceleration)
+		move_decel_time = _rate_to_time(move_deceleration)
 	else: # MoveAccelMode.TIME
-		_sync_accel_rate_from_time()
-		_sync_decel_rate_from_time()
+		move_acceleration = _time_to_rate(move_accel_time)
+		move_deceleration = _time_to_rate(move_decel_time)
 	_is_syncing = false
 
 func set_move_left(value: StringName) -> void:
@@ -184,28 +184,28 @@ func set_move_acceleration(value: float) -> void:
 	move_acceleration = maxf(value, 0.0)
 	if _is_syncing: return
 	_is_syncing = true
-	_sync_accel_time_from_rate()
+	move_accel_time = _rate_to_time(move_acceleration)
 	_is_syncing = false
 
 func set_move_deceleration(value: float) -> void:
 	move_deceleration = maxf(value, 0.0)
 	if _is_syncing: return
 	_is_syncing = true
-	_sync_decel_time_from_rate()
+	move_decel_time = _rate_to_time(move_deceleration)
 	_is_syncing = false
 
 func set_move_accel_time(value: float) -> void:
 	move_accel_time = maxf(value, 0.0)
 	if _is_syncing: return
 	_is_syncing = true
-	_sync_accel_rate_from_time()
+	move_acceleration = _time_to_rate(move_accel_time)
 	_is_syncing = false
 
 func set_move_decel_time(value: float) -> void:
 	move_decel_time = maxf(value, 0.0)
 	if _is_syncing: return
 	_is_syncing = true
-	_sync_decel_rate_from_time()
+	move_deceleration = _time_to_rate(move_decel_time)
 	_is_syncing = false
 
 func set_move_speed_on(value: bool) -> void:
@@ -412,6 +412,8 @@ func _get_configuration_warnings() -> PackedStringArray:
 		warnings.append("Gravity is on while motion_mode is floating.")
 	
 	if jump_on:
+		if motion_mode == MOTION_MODE_FLOATING:
+			warnings.append("Jump is on while motion_mode is floating.")
 		if jump_action == &"":
 			warnings.append("Jump is on, but jump_action is empty.")
 		if jump_strength_mode == JumpStrengthMode.HEIGHT and (!gravity_on or gravity_multiplier <= 0.0):
@@ -432,29 +434,15 @@ func _approach_velocity(current: Vector2, target: Vector2, is_decelerating: bool
 		return current
 	return current.move_toward(target, rate * delta)
 
-func _sync_accel_time_from_rate() -> void:
-	if move_acceleration <= 0.0:
-		move_accel_time = INF if move_speed > 0.0 else 0.0
-	else:
-		move_accel_time = move_speed / move_acceleration
+func _rate_to_time(rate: float) -> float:
+	if rate <= 0.0:
+		return INF if move_speed > 0.0 else 0.0
+	return move_speed / rate
 
-func _sync_accel_rate_from_time() -> void:
-	if move_accel_time <= 0.0:
-		move_acceleration = INF
-	else:
-		move_acceleration = move_speed / move_accel_time
-
-func _sync_decel_time_from_rate() -> void:
-	if move_deceleration <= 0.0:
-		move_decel_time = INF if move_speed > 0.0 else 0.0
-	else:
-		move_decel_time = move_speed / move_deceleration
-
-func _sync_decel_rate_from_time() -> void:
-	if move_decel_time <= 0.0:
-		move_deceleration = INF
-	else:
-		move_deceleration = move_speed / move_decel_time
+func _time_to_rate(time: float) -> float:
+	if time <= 0.0:
+		return INF
+	return move_speed / time
 
 func _sync_jump_velocity_from_height() -> void:
 	var gravity_mag: float = _get_configured_gravity().length() * maxf(gravity_multiplier, 0.0)
