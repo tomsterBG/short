@@ -21,12 +21,12 @@ class_name ShortCharacter2D extends CharacterBody2D
 @export var move_in__physics_process: bool = false
 
 ## Toggles if the character experiences gravity in [method calculate_velocity].
-@export var gravity_enabled: bool = false
+@export var gravity_on: bool = false
 
 @export_group("Walk")
 
 ## Toggles if the character can walk via user input.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var walk_enabled: bool = false: set = set_walk_enabled
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var walk_on: bool = false: set = set_walk_on
 
 ## Speed of walking in [code]pixels/second[/code].
 @export var walk_speed: float = 100.0
@@ -46,8 +46,8 @@ class_name ShortCharacter2D extends CharacterBody2D
 
 
 #region setters
-func set_walk_enabled(value: bool) -> void:
-	walk_enabled = value
+func set_walk_on(value: bool) -> void:
+	walk_on = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
 func set_walk_left_action(value: StringName) -> void:
@@ -94,10 +94,10 @@ func calculate_velocity(delta: float) -> Vector2:
 	## The resulting velocity.
 	var result: Vector2 = Vector2.ZERO
 	
-	if gravity_enabled:
+	if gravity_on:
 		result += get_gravity() * delta
 	
-	if walk_enabled:
+	if walk_on:
 		result += get_walk_direction() * walk_speed * delta
 	
 	return result
@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray
-	if (walk_enabled
+	if (walk_on
 		and !StringLib.is_valid_action(walk_left_action)
 		and !StringLib.is_valid_action(walk_right_action)
 		and !StringLib.is_valid_action(walk_up_action)
