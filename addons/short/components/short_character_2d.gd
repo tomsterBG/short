@@ -8,7 +8,7 @@
 ##[br][br][b]Note:[/b] This assumes that the [StringLib] class exists.
 
 @tool
-class_name ControllableCharacter2D extends CharacterBody2D
+class_name ShortCharacter2D extends CharacterBody2D
 
 
 #region variables

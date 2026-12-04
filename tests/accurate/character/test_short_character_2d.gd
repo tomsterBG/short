@@ -2,13 +2,13 @@ extends GutTest
 
 
 #region variables
-var character: ControllableCharacter2D
+var character: ShortCharacter2D
 #endregion variables
 
 
 #region virtual
 func before_each():
-	character = ControllableCharacter2D.new()
+	character = ShortCharacter2D.new()
 	add_child_autofree(character)
 	watch_signals(character)
 #endregion virtual
