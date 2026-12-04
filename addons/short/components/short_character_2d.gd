@@ -58,7 +58,7 @@ enum JumpStrengthMode {
 ## Enables moving the character via input actions.
 @export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_on: bool = false: set = set_move_on
 
-## Movement speed in [code]pixels/second[/code].
+## Movement speed in [code]pixels/second[/code]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var move_speed: float = 300.0: set = set_move_speed
 
 ## Action for moving left.
@@ -81,16 +81,16 @@ enum JumpStrengthMode {
 ## Determines which acceleration values remain fixed when [member move_speed] changes.
 @export var move_accel_mode: MoveAccelMode = MoveAccelMode.ACCELERATION
 
-## Acceleration in [code]pixels/second^2[/code] when moving. Synchronized with [member move_accel_time].
+## Acceleration in [code]pixels/second^2[/code] when moving. Synchronized with [member move_accel_time]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:px/s²") var move_acceleration: float = 1500.0: set = set_move_acceleration
 
-## Deceleration in [code]pixels/second^2[/code] when no move input is held. Synchronized with [member move_decel_time].
+## Deceleration in [code]pixels/second^2[/code] when no move input is held. Synchronized with [member move_decel_time]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:px/s²") var move_deceleration: float = 1500.0: set = set_move_deceleration
 
-## Time in [code]seconds[/code] to reach [member move_speed] from rest. Synchronized with [member move_acceleration].
+## Time in [code]seconds[/code] to reach [member move_speed] from rest. Synchronized with [member move_acceleration]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:sec") var move_accel_time: float = 0.2: set = set_move_accel_time
 
-## Time in [code]seconds[/code] to stop from [member move_speed]. Synchronized with [member move_deceleration].
+## Time in [code]seconds[/code] to stop from [member move_speed]. Synchronized with [member move_deceleration]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:sec") var move_decel_time: float = 0.2: set = set_move_decel_time
 
 @export_subgroup("Speed Modifiers", "move_")
@@ -115,12 +115,12 @@ enum JumpStrengthMode {
 ## Enables applying [method PhysicsBody2D.get_gravity] to [member CharacterBody2D.velocity].
 @export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var gravity_on: bool = false: set = set_gravity_on
 
-## Multiplier applied to [method PhysicsBody2D.get_gravity].
+## Multiplier applied to [method PhysicsBody2D.get_gravity]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:x") var gravity_multiplier: float = 1.0: set = set_gravity_multiplier
 
 @export_group("Jump", "jump_")
 
-## Enables jumping via [member jump_action].
+## Enables jumping via [member jump_action]. Calling [method jump] manually still works when [code]false[/code].
 @export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var jump_on: bool = false: set = set_jump_on
 
 ## Input action for jumping.
@@ -129,13 +129,13 @@ enum JumpStrengthMode {
 ## Determines whether [member jump_height] or [member jump_velocity] remains fixed when gravity changes, and which defines launch speed.
 @export var jump_strength_mode: JumpStrengthMode = JumpStrengthMode.HEIGHT: set = set_jump_strength_mode
 
-## Desired jump peak height in [code]pixels[/code]. Synchronized with [member jump_velocity].
+## Desired jump peak height in [code]pixels[/code]. Synchronized with [member jump_velocity]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:px") var jump_height: float = 90.0: set = set_jump_height
 
-## Direct launch speed in [code]pixels/second[/code]. Synchronized with [member jump_height].
+## Direct launch speed in [code]pixels/second[/code]. Synchronized with [member jump_height]. Can't be negative.
 @export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var jump_velocity: float = 420.0: set = set_jump_velocity
 
-## Maximum number of mid-air jumps allowed after leaving the floor. Reset when [method CharacterBody2D.is_on_floor] is [code]true[/code].
+## Maximum number of mid-air jumps allowed after leaving the floor. Reset when [method CharacterBody2D.is_on_floor] is [code]true[/code]. Can't be negative.
 @export var jump_max_air_jumps: int = 0: set = set_jump_max_air_jumps
 
 ## Remaining mid-air jumps. Reset to [member jump_max_air_jumps] when grounded.
@@ -225,7 +225,7 @@ func set_gravity_on(value: bool) -> void:
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
 func set_gravity_multiplier(value: float) -> void:
-	gravity_multiplier = value
+	gravity_multiplier = maxf(value, 0.0)
 	if !_is_syncing:
 		_is_syncing = true
 		if jump_strength_mode == JumpStrengthMode.HEIGHT:
@@ -300,8 +300,6 @@ func get_move_speed_multi() -> float:
 func get_jump_speed() -> float:
 	if jump_strength_mode == JumpStrengthMode.VELOCITY:
 		return jump_velocity
-	if gravity_multiplier <= 0.0:
-		return 0.0
 	var gravity_mag: float = _get_effective_gravity().length()
 	if gravity_mag <= 0.0:
 		return 0.0
@@ -322,7 +320,7 @@ func jump() -> bool:
 	jumped.emit()
 	return true
 
-## Calculates the updated velocity after [param delta] seconds without mutating [member CharacterBody2D.velocity].
+## Calculates the updated velocity from [param current_velocity] after [param delta] seconds using [param move_direction] (expected length at most [code]1.0[/code]) and [param speed_multi], without mutating [member CharacterBody2D.velocity].
 func calculate_velocity(current_velocity: Vector2, delta: float, move_direction: Vector2 = get_move_direction(), speed_multi: float = get_move_speed_multi()) -> Vector2:
 	var result: Vector2 = current_velocity
 	
@@ -345,7 +343,7 @@ func calculate_velocity(current_velocity: Vector2, delta: float, move_direction:
 	
 	return result
 
-## Runs one simulation step: updates [member CharacterBody2D.velocity], handles queued jumps, calls [method CharacterBody2D.move_and_slide], and refreshes [member jump_air_jumps_left].
+## Runs one simulation step using [param move_direction] and [param speed_multi]: updates [member CharacterBody2D.velocity], handles queued jumps, calls [method CharacterBody2D.move_and_slide], and refreshes [member jump_air_jumps_left].
 func simulate_movement(delta: float, move_direction: Vector2 = get_move_direction(), speed_multi: float = get_move_speed_multi()) -> void:
 	velocity = calculate_velocity(velocity, delta, move_direction, speed_multi)
 	if jump_on and _jump_queued:
@@ -358,7 +356,7 @@ func simulate_movement(delta: float, move_direction: Vector2 = get_move_directio
 
 
 #region virtual
-## Virtual method executed when [method jump] succeeds. Override to replace or extend jump behavior.
+## Virtual method executed when [method jump] succeeds. Consumes one air jump if not grounded and applies [method get_jump_speed] along [member CharacterBody2D.up_direction]. Override to replace or extend jump behavior.
 func _jump_logic() -> void:
 	if !is_on_floor():
 		jump_air_jumps_left -= 1
@@ -416,7 +414,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 			warnings.append("Jump is on while motion_mode is floating.")
 		if jump_action == &"":
 			warnings.append("Jump is on, but jump_action is empty.")
-		if jump_strength_mode == JumpStrengthMode.HEIGHT and (!gravity_on or gravity_multiplier <= 0.0):
+		if jump_strength_mode == JumpStrengthMode.HEIGHT and (!gravity_on or is_zero_approx(gravity_multiplier)):
 			warnings.append("Jump height mode requires gravity_on and a positive gravity_multiplier.")
 	
 	return warnings
@@ -445,11 +443,11 @@ func _time_to_rate(time: float) -> float:
 	return move_speed / time
 
 func _sync_jump_velocity_from_height() -> void:
-	var gravity_mag: float = _get_configured_gravity().length() * maxf(gravity_multiplier, 0.0)
+	var gravity_mag: float = _get_configured_gravity().length() * gravity_multiplier
 	jump_velocity = sqrt(2.0 * gravity_mag * jump_height) if gravity_mag > 0.0 else 0.0
 
 func _sync_jump_height_from_velocity() -> void:
-	var gravity_mag: float = _get_configured_gravity().length() * maxf(gravity_multiplier, 0.0)
+	var gravity_mag: float = _get_configured_gravity().length() * gravity_multiplier
 	jump_height = (jump_velocity * jump_velocity) / (2.0 * gravity_mag) if gravity_mag > 0.0 else 0.0
 
 # IDEAS: Move to Physics or Helper.
