@@ -71,6 +71,13 @@ static func get_object_properties(object: Object, property_paths: Array[NodePath
 	
 	return result
 
+## Returns the sum of all [member WeightedValue.weight] values in [param weighted_array].
+static func get_total_weight(weighted_array: Array[WeightedValue]) -> float:
+	var total_weight: float = 0.0
+	for weighted_value: WeightedValue in weighted_array:
+		total_weight += weighted_value.weight
+	return total_weight
+
 ## Returns the element at [param index], wrapping around if the index is out of bounds.
 static func get_wrapped(array: Array, index: int) -> Variant:
 	if array.is_empty():
@@ -265,16 +272,12 @@ static func average_property(objects: Array[Object], property: StringName) -> fl
 	
 	return sum_property(objects, property) / objects.size()
 
-## Picks a random element from [param weighted_array] according to its [member WeightedValue.weight]. All weights must be positive [float]s.
-##[br]You can set [param random_number] to a value between [code]0.0[/code] and [code]1.0[/code] (inclusive) to control the outcome, where [code]0.0[/code] represents the first element in [param weighted_array] and [code]1.0[/code] represents the last, and any value in-between corresponds to the weights of each element. This is useful for getting deterministic results.
-##[br][br][b]Note:[/b] See also [method Array.pick_random] which is more commonly used.
-##[br][br][b]Note:[/b] This is useful for music playlists, loot drops and more.
-static func pick_random(weighted_array: Array[WeightedValue], random_number := randf()) -> WeightedValue:
-	assert(weighted_array.all(func(weighted_value: WeightedValue) -> bool: return weighted_value.weight >= 0.0), "All weights must be positive [float]s.")
-	assert(random_number == clampf(random_number, 0.0, 1.0), "Random number must be between 0 and 1 (inclusive).")
-	var total_weight: float
-	total_weight = weighted_array.reduce(func(sum: float, weighted_value: WeightedValue) -> float: return sum + weighted_value.weight, total_weight)
-	random_number = random_number * total_weight
+## Picks a random element from [param weighted_array] according to its [member WeightedValue.weight].
+##[br]You can set [param random_number] to a value between [code]0.0[/code] and [method get_total_weight] (inclusive) to control the outcome, where [code]0.0[/code] represents the first element in [param weighted_array] and [method get_total_weight] represents the last, and any value in-between corresponds to the weights of each element. This is useful for getting deterministic results.
+##[br][br][b]Note:[/b] See also [method Array.pick_random] when you don't need weights.
+##[br][br][b]Note:[/b] Useful for music playlists, loot drops, procedural generation and more.
+static func pick_random(weighted_array: Array[WeightedValue], random_number := randf_range(0.0, get_total_weight(weighted_array))) -> WeightedValue:
+	assert(random_number >= 0.0 and random_number <= get_total_weight(weighted_array), "Random number must be between 0 and total_weight (inclusive).")
 	var current_weight := 0.0
 	
 	for weighted_value in weighted_array:
@@ -418,12 +421,16 @@ class SyncContext:
 class WeightedValue:
 	## The value to weight.
 	var value: Variant
-	## The weight.
-	var weight: float
+	## The weight. Must be non-negative and finite.
+	var weight: float = 0.0: set = set_weight
 	
 	
 	func _init(p_value: Variant, p_weight: float) -> void:
 		value = p_value
-		assert(p_weight >= 0.0, "Weight must be positive.")
 		weight = p_weight
+	
+	
+	func set_weight(p_value: float) -> void:
+		assert(p_value >= 0.0 and is_finite(p_value), "Weight must be non-negative and finite.")
+		weight = p_value
 #endregion classes

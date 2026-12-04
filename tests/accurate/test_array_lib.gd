@@ -37,6 +37,15 @@ func test_get_objects_property():
 func test_get_object_properties():
 	assert_eq(ArrayLib.get_object_properties(objects_read[0], [^"gizmo_extents", ^"nothing", ^"scale"]), [19.0, null, Vector2.ONE])
 
+func test_get_total_weight():
+	var weighted_array: Array[ArrayLib.WeightedValue] = [
+		ArrayLib.WeightedValue.new(objects_read[0], 5.0),
+		ArrayLib.WeightedValue.new(objects_read[1], 6.0),
+		ArrayLib.WeightedValue.new(objects_read[2], 99.0),
+		ArrayLib.WeightedValue.new(objects_read[3], 7.0),
+	]
+	assert_eq(ArrayLib.get_total_weight(weighted_array), 117.0)
+
 func test_get_wrapped():
 	assert_eq(ArrayLib.get_wrapped(objects_read, -8).gizmo_extents, 19.0)
 	assert_eq(ArrayLib.get_wrapped(objects_read, -4).gizmo_extents, 19.0)
@@ -124,7 +133,7 @@ func test_pick_random():
 		ArrayLib.WeightedValue.new(objects_read[2], 1.0),
 		ArrayLib.WeightedValue.new(objects_read[3], 1.0),
 	]
-	assert_eq(ArrayLib.pick_random(weighted_array, 0.4).value, objects_read[1])
+	assert_eq(ArrayLib.pick_random(weighted_array, 1.5).value, objects_read[1])
 
 func test_move():
 	var properties := ArrayLib.get_objects_property(objects_read, ^"gizmo_extents")
