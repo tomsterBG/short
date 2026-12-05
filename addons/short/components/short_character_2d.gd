@@ -262,8 +262,9 @@ func set_jump_velocity(value: float) -> void:
 	_is_syncing = false
 
 func set_jump_max_air_jumps(value: int) -> void:
+	var old_max: int = jump_max_air_jumps
 	jump_max_air_jumps = maxi(value, 0)
-	if !is_node_ready() or is_on_floor():
+	if !is_node_ready() or is_on_floor() or jump_air_jumps_left == old_max:
 		jump_air_jumps_left = jump_max_air_jumps
 	else:
 		jump_air_jumps_left = mini(jump_air_jumps_left, jump_max_air_jumps)
@@ -333,10 +334,9 @@ func calculate_velocity(current_velocity: Vector2, delta: float, move_direction:
 			var target_vel: Vector2 = move_direction * target_speed
 			result = _approach_velocity(result, target_vel, move_direction.is_zero_approx(), delta)
 		else: # MOTION_MODE_GROUNDED
-			var up: Vector2 = _get_safe_up_direction()
-			var vertical_vel: Vector2 = result.project(up)
+			var vertical_vel: Vector2 = result.project(up_direction)
 			var horizontal_vel: Vector2 = result - vertical_vel
-			var right: Vector2 = Vector2(-up.y, up.x)
+			var right: Vector2 = Vector2(-up_direction.y, up_direction.x)
 			var target_horizontal: Vector2 = right * move_direction.x * target_speed
 			horizontal_vel = _approach_velocity(horizontal_vel, target_horizontal, is_zero_approx(move_direction.x), delta)
 			result = horizontal_vel + vertical_vel
@@ -360,8 +360,7 @@ func simulate_movement(delta: float, move_direction: Vector2 = get_move_directio
 func _jump_logic() -> void:
 	if !is_on_floor():
 		jump_air_jumps_left -= 1
-	var up: Vector2 = _get_safe_up_direction()
-	velocity = velocity.slide(up) + up * get_jump_speed()
+	velocity = velocity.slide(up_direction) + up_direction * get_jump_speed()
 
 func _ready() -> void:
 	jump_air_jumps_left = jump_max_air_jumps
@@ -460,7 +459,4 @@ func _get_effective_gravity() -> Vector2:
 	if !Engine.is_editor_hint() and is_inside_tree() and _physics_stepped:
 		return get_gravity() * gravity_multiplier
 	return _get_configured_gravity() * gravity_multiplier
-
-func _get_safe_up_direction() -> Vector2:
-	return up_direction.normalized() if !up_direction.is_zero_approx() else Vector2.UP
 #endregion internal
