@@ -25,6 +25,9 @@ class_name SceneButton extends Button
 
 ## The position to begin playing [member press_stream] at.
 @export var press_stream_from_position: float = 0.0
+
+## The volume to play [member press_stream] at.
+@export var press_stream_volume_db: float = 0.0
 #endregion variables
 
 
@@ -51,7 +54,7 @@ func change_scene() -> void:
 
 #region virtual
 func _pressed() -> void:
-	if press_stream: AudioLib.play_persistent(press_stream, press_stream_from_position)
+	if press_stream: AudioLib.play_persistent(press_stream, press_stream_from_position, press_stream_volume_db)
 	change_scene()
 
 func _get_configuration_warnings() -> PackedStringArray:
