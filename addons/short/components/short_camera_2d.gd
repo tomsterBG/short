@@ -51,10 +51,16 @@ class_name ShortCamera2D extends Camera2D
 @export_group("Pan", "pan_")
 
 ## Enables mouse drag-panning.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_on: bool = false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_on: bool = false: set = set_pan_on
 
-## Mouse button mask used to drag the camera.
-@export var pan_mouse_mask: MouseButtonMask = MOUSE_BUTTON_MASK_RIGHT
+## Mouse buttons used to drag the camera.
+@export_flags("Left:1", "Right:2", "Middle:4", "Extra 1:128", "Extra 2:256") var pan_mouse_mask: int = MOUSE_BUTTON_MASK_RIGHT: set = set_pan_mouse_mask
+
+## If [code]true[/code], mouse drag deltas rotate to match the camera view rotation. Disable when panning [member Camera2D.offset] or custom intermediate values.
+@export var pan_in_view_space: bool = true
+
+## Controls which [Vector2] property is modified by panning. Default [member Node2D.position].
+@export var pan_property: StringName = &"position": set = set_pan_property
 
 @export_group("Zoom", "zoom_")
 
@@ -134,6 +140,18 @@ func set_move_faster(value: StringName) -> void:
 
 func set_move_slower(value: StringName) -> void:
 	move_slower = value
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_pan_on(value: bool) -> void:
+	pan_on = value
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_pan_mouse_mask(value: int) -> void:
+	pan_mouse_mask = value
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_pan_property(value: StringName) -> void:
+	pan_property = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
 func set_zoom_on(value: bool) -> void:
@@ -240,10 +258,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			do_zoom_out(zoom_to_mouse)
 	
 	if pan_on and event is InputEventMouseMotion:
-		if Input.get_mouse_button_mask() & pan_mouse_mask == pan_mouse_mask:
-			var mouse_delta: Vector2 = (event as InputEventMouseMotion).relative / zoom
-			if not ignore_rotation and rotation != 0.0: mouse_delta = mouse_delta.rotated(rotation)
-			position -= mouse_delta
+		if (Input.get_mouse_button_mask() & pan_mouse_mask) != 0:
+			_apply_pan((event as InputEventMouseMotion).relative)
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
@@ -269,6 +285,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 		if move_speed_on and move_faster == &"" and move_slower == &"":
 			warnings.append("Move speed modifiers are on, but both modifier actions are empty.")
 	
+	if pan_on:
+		if pan_mouse_mask == 0:
+			warnings.append("Pan is on, but pan_mouse_mask has no buttons selected.")
+		if typeof(get(pan_property)) != TYPE_VECTOR2:
+			warnings.append("pan_property isn't a Vector2.")
+	
 	if zoom_on:
 		if zoom_in == &"" and zoom_out == &"":
 			warnings.append("Zoom is on, but both zoom actions are empty.")
@@ -288,6 +310,14 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 #region internal
+func _apply_pan(relative_mouse_delta: Vector2) -> void:
+	if typeof(get(pan_property)) != TYPE_VECTOR2: return
+	var mouse_delta: Vector2 = relative_mouse_delta / zoom
+	if pan_in_view_space and not ignore_rotation and rotation != 0.0:
+		mouse_delta = mouse_delta.rotated(rotation)
+	var new_pan: Vector2 = (get(pan_property) as Vector2) - mouse_delta
+	self[pan_property] = new_pan
+
 func _apply_zoom(zoom_multi: float, should_zoom_to_mouse: bool) -> void:
 	if typeof(get(zoom_property)) != TYPE_VECTOR2: return
 	var old_zoom: Vector2 = get(zoom_property)
