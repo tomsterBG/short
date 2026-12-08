@@ -1,4 +1,6 @@
 ## Print project statistics.
+##
+## Run from the Script Editor ([code]File > Run[/code] / [code]Ctrl+Shift+X[/code]) or the Command Palette ([code]Ctrl+Shift+P[/code]).
 
 @tool
 class_name LinesOfCode extends EditorScript
