@@ -218,7 +218,7 @@ move_left = &"walk_left"
 move_right = &"walk_right"
 metadata/_custom_type_script = "uid://cdk2nlm2eovhs"
 
-[node name="DeleteButton" type="Button" parent="." unique_id=685655873]
+[node name="DeleteButton" type="Button" parent="." unique_id=685655873 node_paths=PackedStringArray("delete_node")]
 offset_left = 729.0
 offset_top = 331.0
 offset_right = 746.0
@@ -226,6 +226,7 @@ offset_bottom = 362.0
 text = "x"
 script = ExtResource("17_pqo5r")
 delete_on_pressed = true
+delete_node = NodePath("../RoundedRectPoly2D")
 metadata/_custom_type_script = "uid://xy6unwbm28yo"
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1158785461]

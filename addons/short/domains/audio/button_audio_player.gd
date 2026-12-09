@@ -9,17 +9,29 @@ class_name ButtonAudioPlayer extends AudioStreamPlayer
 ## The button to play audio for.
 @export var button: BaseButton: set = set_button
 
+@export_group("Press", "press_")
+
 ## Played when [member button] is pressed.
 @export var press_stream: AudioStream
 
-## Optional stream played when a toggleable [member button] is toggled off. Falls back to [member press_stream] when [code]null[/code].
+## The position to begin playing [member press_stream] at.
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var press_stream_from_position: float = 0.0: set = set_press_stream_from_position
+
+@export_group("Toggle Off", "toggle_off_")
+
+## Optional stream played when a toggleable [member button] is toggled off. Falls back to [member press_stream] (and [member press_stream_from_position]) when [code]null[/code].
 @export var toggle_off_stream: AudioStream
+
+## The position to begin playing [member toggle_off_stream] at.
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var toggle_off_stream_from_position: float = 0.0: set = set_toggle_off_stream_from_position
+
+@export_group("Hover", "hover_")
 
 ## Optional stream played when the mouse hovers over [member button].
 @export var hover_stream: AudioStream
 
-## The position to begin playing [member press_stream] at.
-@export var press_stream_from_position: float = 0.0
+## The position to begin playing [member hover_stream] at.
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var hover_stream_from_position: float = 0.0: set = set_hover_stream_from_position
 #endregion variables
 
 
@@ -30,6 +42,15 @@ func set_button(value: BaseButton) -> void:
 	button = value
 	if Engine.is_editor_hint():
 		update_configuration_warnings()
+
+func set_press_stream_from_position(value: float) -> void:
+	press_stream_from_position = maxf(value, 0.0)
+
+func set_toggle_off_stream_from_position(value: float) -> void:
+	toggle_off_stream_from_position = maxf(value, 0.0)
+
+func set_hover_stream_from_position(value: float) -> void:
+	hover_stream_from_position = maxf(value, 0.0)
 #endregion setters
 
 
@@ -41,7 +62,7 @@ func _on_button_pressed() -> void:
 	var from_pos: float = press_stream_from_position
 	if button and button.toggle_mode and !button.button_pressed and toggle_off_stream:
 		target_stream = toggle_off_stream
-		from_pos = 0.0
+		from_pos = toggle_off_stream_from_position
 	if !target_stream: return
 	stream = target_stream
 	play(from_pos)
@@ -50,10 +71,10 @@ func _on_button_pressed() -> void:
 func _on_button_mouse_entered() -> void:
 	if Engine.is_editor_hint() or !hover_stream: return
 	stream = hover_stream
-	play()
+	play(hover_stream_from_position)
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var result: PackedStringArray
+	var result: PackedStringArray = []
 	if !button:
 		result.append("Missing button. This node won't do anything.")
 	return result

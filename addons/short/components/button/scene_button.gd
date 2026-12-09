@@ -5,8 +5,8 @@
 ## A button that changes the current scene.
 ##
 ## When the button is pressed, the [member scene] will be loaded.
-##[br][br][b]Note:[/b] This overrides [method Node._get_configuration_warnings] and [method BaseButton._pressed]. Use [code]super()[/code] if you want to extend the same methods.
-##[br][br][b]Note:[/b] This assumes that the [AudioLib] class exists.
+##[br][br][b]Note:[/b] This overrides [method Node._enter_tree], [method Node._exit_tree], [method Node._get_configuration_warnings], [method Object._validate_property], and [method BaseButton._pressed]. Use [code]super()[/code] if you want to extend the same methods.
+##[br][br][b]Note:[/b] This assumes that the [AudioLib] and [SignalLib] classes exist.
 
 @tool
 class_name SceneButton extends Button
@@ -28,16 +28,16 @@ class_name SceneButton extends Button
 @export_group("Audio")
 
 ## [AudioStream] to play when the button is pressed.
-@export var press_stream: AudioStream
+@export var press_stream: AudioStream: set = set_press_stream
 
 ## The volume to play [member press_stream] at.
 @export var press_stream_volume_db: float = 0.0
 
 ## The position to begin playing [member press_stream] at.
-@export var press_stream_from_position: float = 0.0
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var press_stream_from_position: float = 0.0: set = set_press_stream_from_position
 
 ## Target audio bus for [member press_stream].
-@export var press_stream_bus: StringName = &"Master"
+@export var press_stream_bus: StringName = &"Master": set = set_press_stream_bus
 #endregion variables
 
 
@@ -52,6 +52,17 @@ func set_scene_path(value: String) -> void:
 
 func set_reload_current(value: bool) -> void:
 	reload_current = value
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_press_stream(value: AudioStream) -> void:
+	press_stream = value
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_press_stream_from_position(value: float) -> void:
+	press_stream_from_position = maxf(value, 0.0)
+
+func set_press_stream_bus(value: StringName) -> void:
+	press_stream_bus = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
 #endregion setters
 
@@ -71,13 +82,42 @@ func change_scene() -> void:
 
 
 #region virtual
+func _enter_tree() -> void:
+	if !Engine.is_editor_hint(): return
+	SignalLib.safe_connect(AudioServer, &"bus_layout_changed", _on_audio_bus_changed)
+	SignalLib.safe_connect(AudioServer, &"bus_renamed", _on_audio_bus_renamed)
+
+func _exit_tree() -> void:
+	if !Engine.is_editor_hint(): return
+	SignalLib.safe_disconnect(AudioServer, &"bus_layout_changed", _on_audio_bus_changed)
+	SignalLib.safe_disconnect(AudioServer, &"bus_renamed", _on_audio_bus_renamed)
+
+func _validate_property(property: Dictionary) -> void:
+	if property.name == &"press_stream_bus":
+		property.hint = PROPERTY_HINT_ENUM
+		property.hint_string = AudioLib.get_bus_names()
+
 func _pressed() -> void:
-	if press_stream: AudioLib.play_persistent(AudioLib.PlayContext.new(press_stream, press_stream_volume_db, press_stream_from_position, press_stream_bus))
+	if press_stream:
+		AudioLib.play_persistent(AudioLib.PlayContext.new(press_stream, press_stream_volume_db, press_stream_from_position, press_stream_bus))
 	change_scene()
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings: PackedStringArray
+	var warnings: PackedStringArray = []
 	if !reload_current and !scene and !scene_path:
 		warnings.append("Missing scene. The button won't do anything.")
+	if press_stream and AudioServer.get_bus_index(press_stream_bus) == -1:
+		warnings.append("Audio bus '%s' does not exist." % press_stream_bus)
 	return warnings
 #endregion virtual
+
+
+#region internal
+func _on_audio_bus_changed() -> void:
+	notify_property_list_changed()
+	update_configuration_warnings()
+
+func _on_audio_bus_renamed(_bus_index: int, _old_name: StringName, _new_name: StringName) -> void:
+	notify_property_list_changed()
+	update_configuration_warnings()
+#endregion internal

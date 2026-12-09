@@ -42,6 +42,13 @@ static func get_bus_peak_volume_linear(bus_name: StringName, channel: int = 0) -
 	return db_to_linear(maxf(
 		AudioServer.get_bus_peak_volume_left_db(bus_index, channel),
 		AudioServer.get_bus_peak_volume_right_db(bus_index, channel)))
+
+## Returns a CSV list of all audio bus names in [AudioServer], suitable for [constant PROPERTY_HINT_ENUM] inside [method Object._validate_property].
+static func get_bus_names() -> String:
+	var names: PackedStringArray = []
+	for i: int in AudioServer.bus_count:
+		names.append(AudioServer.get_bus_name(i))
+	return ",".join(names)
 #endregion getters
 
 
