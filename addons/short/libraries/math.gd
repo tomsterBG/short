@@ -80,8 +80,9 @@ static func pascal_triangle(x: int, y: int) -> int:
 	assert(y >= 0, "There are no numbers above y == 0.")
 	var k: int = mini(x, y - x)
 	var result: int = 1
-	for i in k:
-		result = int((result * (y - i)) / float(i + 1))
+	for i: int in k:
+		@warning_ignore("integer_division")
+		result = (result * (y - i)) / (i + 1)
 	return result
 
 	#region geometry

@@ -36,6 +36,7 @@ func set_button(value: BaseButton) -> void:
 #region virtual
 ## Runs when [member button] is pressed.
 func _on_button_pressed() -> void:
+	if Engine.is_editor_hint(): return
 	var target_stream: AudioStream = press_stream
 	var from_pos: float = press_stream_from_position
 	if button and button.toggle_mode and !button.button_pressed and toggle_off_stream:
@@ -47,7 +48,7 @@ func _on_button_pressed() -> void:
 
 ## Runs when the mouse enters [member button].
 func _on_button_mouse_entered() -> void:
-	if !hover_stream: return
+	if Engine.is_editor_hint() or !hover_stream: return
 	stream = hover_stream
 	play()
 

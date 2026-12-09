@@ -376,7 +376,7 @@ func simulate_movement(delta: float, move_direction: Vector2 = get_move_directio
 			jump()
 	else:
 		jump_coyote_time_left = maxf(jump_coyote_time_left - delta, 0.0)
-		jump_buffer_time_left = maxf(jump_buffer_time_left - delta, 0.0)
+	jump_buffer_time_left = maxf(jump_buffer_time_left - delta, 0.0)
 #endregion methods
 
 

@@ -55,7 +55,7 @@ static func is_bus_mute(bus_name: StringName) -> bool:
 ## Plays a stream as a child of [param parent], freeing the player once finished. See [AudioLib.PlayContext].
 static func play(parent: Node, context: PlayContext) -> void:
 	assert(parent, "Missing parent.")
-	assert(context and context.stream, "Missing stream.")
+	assert(context and context.stream and context.scene, "Missing stream or scene.")
 	var player: AudioStreamPlayer = context.scene.instantiate()
 	player.stream = context.stream
 	player.bus = context.bus

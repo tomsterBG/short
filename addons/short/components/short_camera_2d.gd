@@ -1,6 +1,6 @@
 ## A 2D camera that can be controlled by input actions.
 ##
-## Features movement via input actions, mouse dragging to pan, zooming and rotation.
+## Features movement via input actions, mouse dragging to pan (with optional bounds), zooming (with optional offset and limits), rotation, and decaying camera shake.
 ##[br]Each feature is toggleable in the inspector and in code.
 
 @tool
@@ -64,8 +64,8 @@ class_name ShortCamera2D extends Camera2D
 
 @export_subgroup("Pan Limits", "pan_")
 
-## Enables clamping the panned property inside [member pan_limit_rect].
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_limit_on: bool = false
+## Enables clamping [member pan_property] inside [member pan_limit_rect] when panning.
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_limit_on: bool = false: set = set_pan_limit_on
 
 ## Bounds used to clamp [member pan_property] when [member pan_limit_on] is [code]true[/code].
 @export var pan_limit_rect: Rect2 = Rect2(): set = set_pan_limit_rect
@@ -90,7 +90,7 @@ class_name ShortCamera2D extends Camera2D
 ## Controls which property is modified by zoom actions. Default [member Camera2D.zoom].
 @export var zoom_property: StringName = &"zoom": set = set_zoom_property
 
-## Reversible additive offset applied to [member zoom_property] without altering base zoom.
+## Reversible runtime/animation additive offset applied to [member zoom_property] without altering base zoom. Not stored in saved scenes.
 ##[br][br][b]Note:[/b] Useful for audio-reactive zoom, sine pulses, or temporary zoom effects.
 @export var zoom_offset: Vector2 = Vector2.ZERO: set = set_zoom_offset
 
@@ -122,13 +122,18 @@ class_name ShortCamera2D extends Camera2D
 @export_group("Shake", "shake_")
 
 ## Enables camera shake via [method shake]. Disabling immediately clears active shake.
-@export var shake_enabled: bool = true: set = set_shake_enabled
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var shake_on: bool = true: set = set_shake_on
+
+var _zoom_base: Vector2 = Vector2.ONE
+var _zoom_base_initialized: bool = false
+var _applied_zoom_offset: Vector2 = Vector2.ZERO
+var _last_zoom_written: Vector2 = Vector2.ZERO
 
 var _shake_strength: float = 0.0
 var _shake_duration: float = 0.0
 var _shake_time_left: float = 0.0
 var _applied_shake_offset: Vector2 = Vector2.ZERO
-var _shake_rng := RandomNumberGenerator.new()
+var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 #endregion variables
 
 
@@ -180,6 +185,10 @@ func set_pan_property(value: StringName) -> void:
 	pan_property = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
+func set_pan_limit_on(value: bool) -> void:
+	pan_limit_on = value
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
 func set_pan_limit_rect(value: Rect2) -> void:
 	pan_limit_rect = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
@@ -201,15 +210,22 @@ func set_zoom_out(value: StringName) -> void:
 
 func set_zoom_property(value: StringName) -> void:
 	zoom_property = value
+	_zoom_base_initialized = false
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
 func set_zoom_offset(value: Vector2) -> void:
 	if typeof(get(zoom_property)) != TYPE_VECTOR2:
 		zoom_offset = value
 		return
-	var base_zoom: Vector2 = (get(zoom_property) as Vector2) - zoom_offset
+	var current_zoom: Vector2 = get(zoom_property) as Vector2
+	if !_zoom_base_initialized or current_zoom != _last_zoom_written:
+		_zoom_base = current_zoom - _applied_zoom_offset
+		_zoom_base_initialized = true
 	zoom_offset = value
-	self[zoom_property] = (base_zoom + zoom_offset).max(Vector2(0.001, 0.001))
+	_applied_zoom_offset = value
+	var new_zoom: Vector2 = (_zoom_base + zoom_offset).max(Vector2(0.001, 0.001))
+	_last_zoom_written = new_zoom
+	self[zoom_property] = new_zoom
 
 func set_zoom_limit_on(value: bool) -> void:
 	zoom_limit_on = value
@@ -235,13 +251,14 @@ func set_rotate_right(value: StringName) -> void:
 	rotate_right = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
-func set_shake_enabled(value: bool) -> void:
-	shake_enabled = value
-	if !shake_enabled:
+func set_shake_on(value: bool) -> void:
+	shake_on = value
+	if !shake_on:
 		offset -= _applied_shake_offset
 		_applied_shake_offset = Vector2.ZERO
 		_shake_time_left = 0.0
 		_shake_strength = 0.0
+		_shake_duration = 0.0
 #endregion setters
 
 
@@ -278,11 +295,11 @@ func get_rotate_direction() -> float:
 
 #region methods
 ## Zooms in by [member zoom_factor].
-func do_zoom_in(should_zoom_to_mouse := zoom_to_mouse) -> void:
+func do_zoom_in(should_zoom_to_mouse: bool = zoom_to_mouse) -> void:
 	_apply_zoom(zoom_factor, should_zoom_to_mouse)
 
 ## Zooms out by [member zoom_factor].
-func do_zoom_out(should_zoom_to_mouse := zoom_to_mouse) -> void:
+func do_zoom_out(should_zoom_to_mouse: bool = zoom_to_mouse) -> void:
 	_apply_zoom(1.0 / zoom_factor, should_zoom_to_mouse)
 
 ## Returns [code]true[/code] if camera shake is currently active.
@@ -291,7 +308,7 @@ func is_shaking() -> bool:
 
 ## Starts a decaying camera shake on [member Camera2D.offset] with [param strength] pixels for [param duration] seconds. Ignores weaker shakes while a stronger one is active.
 func shake(strength: float, duration: float) -> void:
-	if !shake_enabled or strength <= 0.0 or duration <= 0.0: return
+	if !shake_on or strength <= 0.0 or duration <= 0.0: return
 	if is_shaking() and strength < _shake_strength * _shake_time_left / _shake_duration:
 		return
 	_shake_strength = strength
@@ -300,9 +317,9 @@ func shake(strength: float, duration: float) -> void:
 
 ## Advances active camera shake by [param delta] seconds without altering [member Node2D.position].
 func simulate_shake(delta: float) -> void:
-	if !is_shaking(): return
+	if !is_shaking() or delta <= 0.0: return
 	_shake_time_left = maxf(0.0, _shake_time_left - delta)
-	var new_shake := Vector2.ZERO
+	var new_shake: Vector2 = Vector2.ZERO
 	if _shake_time_left > 0.0:
 		var amplitude: float = _shake_strength * _shake_time_left / _shake_duration
 		new_shake = Vector2(_shake_rng.randf_range(-amplitude, amplitude), _shake_rng.randf_range(-amplitude, amplitude))
@@ -314,6 +331,10 @@ func simulate_shake(delta: float) -> void:
 
 
 #region virtual
+func _validate_property(property: Dictionary) -> void:
+	if property.name == &"zoom_offset":
+		property.usage &= ~PROPERTY_USAGE_STORAGE
+
 func _set(property: StringName, _value: Variant) -> bool:
 	if !Engine.is_editor_hint(): return false
 	if property == &"ignore_rotation":
@@ -392,20 +413,27 @@ func _apply_pan(relative_mouse_delta: Vector2) -> void:
 	if pan_in_view_space and not ignore_rotation and rotation != 0.0:
 		mouse_delta = mouse_delta.rotated(rotation)
 	var new_pan: Vector2 = (get(pan_property) as Vector2) - mouse_delta
-	if pan_limit_on:
+	if pan_limit_on and pan_limit_rect.size.x >= 0.0 and pan_limit_rect.size.y >= 0.0:
 		new_pan = new_pan.clamp(pan_limit_rect.position, pan_limit_rect.end)
 	self[pan_property] = new_pan
 
 func _apply_zoom(zoom_multi: float, should_zoom_to_mouse: bool) -> void:
 	if typeof(get(zoom_property)) != TYPE_VECTOR2: return
-	var old_zoom: Vector2 = get(zoom_property)
-	var old_base: Vector2 = old_zoom - zoom_offset
-	var new_base: Vector2 = old_base * zoom_multi
-	if zoom_limit_on: new_base = new_base.clamp(zoom_min, zoom_max)
+	var old_zoom: Vector2 = get(zoom_property) as Vector2
+	if !_zoom_base_initialized or old_zoom != _last_zoom_written:
+		_zoom_base = old_zoom - _applied_zoom_offset
+		_zoom_base_initialized = true
+	var new_base: Vector2 = _zoom_base * zoom_multi
+	if zoom_limit_on:
+		new_base = new_base.clamp(zoom_min, zoom_max)
 	var new_zoom: Vector2 = (new_base + zoom_offset).max(Vector2(0.001, 0.001))
-	if new_zoom == old_zoom: return
+	if new_zoom == old_zoom and new_base == _zoom_base: return
 	
-	if should_zoom_to_mouse:
+	_zoom_base = new_base
+	_applied_zoom_offset = zoom_offset
+	_last_zoom_written = new_zoom
+	
+	if should_zoom_to_mouse and new_zoom != old_zoom:
 		var screen_offset: Vector2 = get_viewport().get_mouse_position()
 		if anchor_mode == ANCHOR_MODE_DRAG_CENTER:
 			screen_offset -= get_viewport_rect().size * 0.5

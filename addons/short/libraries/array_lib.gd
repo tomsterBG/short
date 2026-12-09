@@ -62,13 +62,16 @@ static func get_objects_property(objects: Array[Object], property_path: NodePath
 	return result
 
 ## Returns an [Array] of values extracted from the [param property_paths] of the [param object].
-##[br][br]Fills each failed path with [code]null[/code], this way input indices correspond to output indices.
-##[br][br][param property_paths] is an [Array] of [NodePath] or [String].
+##[br][br]Fills each failed path or invalid [param object] with [code]null[/code], this way input indices correspond to output indices.
+##[br][br][param property_paths] is an [Array] of [NodePath], [String], or [StringName].
 static func get_object_properties(object: Object, property_paths: Array) -> Array:
-	var result := []
+	var result: Array = []
 	
-	for property_path: String in property_paths:
-		result.append(object.get_indexed(property_path))
+	for property_path: Variant in property_paths:
+		if object and (property_path is NodePath or property_path is String or property_path is StringName):
+			result.append(object.get_indexed(NodePath(property_path)))
+		else:
+			result.append(null)
 	
 	return result
 
