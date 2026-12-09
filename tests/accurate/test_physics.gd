@@ -25,4 +25,12 @@ func test_earth_air_pressure():
 	assert_eq(Physics.earth_air_pressure(0.0, 15.0), 1.0, "Standard atmosphere assumes 15°C.")
 	assert_almost_eq(Physics.earth_air_pressure(5_000.0, 15.0), 0.533_353, GConst.ERROR_INTERVAL, "At 5km summit.")
 	assert_almost_eq(Physics.earth_air_pressure(11_000.0, 15.0), 0.223_579, GConst.ERROR_INTERVAL, "At 11km jet cruise.")
+
+func test_get_default_gravity_2d():
+	var expected: Vector2 = ProjectSettings.get_setting("physics/2d/default_gravity_vector", Vector2.DOWN) * ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
+	assert_eq(Physics.get_default_gravity_2d(), expected)
+
+func test_get_default_gravity_3d():
+	var expected: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN) * ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+	assert_eq(Physics.get_default_gravity_3d(), expected)
 #endregion tests

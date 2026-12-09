@@ -365,12 +365,14 @@ visible = true
 
 [node name="health" type="Node" parent="." unique_id=1212641981]
 script = ExtResource("1_lrf84")
+shield_absorb_ratio = null
 metadata/_custom_type_script = "uid://jrf8kxsondmi"
 
 [node name="HealthRegen" type="Node" parent="health" unique_id=1690146396 node_paths=PackedStringArray("health")]
 script = ExtResource("2_r0f7j")
 health = NodePath("..")
 regen_per_second = 10.0
+regen_when_dead = null
 regen_pause_length = 1.0
 metadata/_custom_type_script = "uid://dj3aadubv4gi"
 

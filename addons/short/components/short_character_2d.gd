@@ -6,6 +6,7 @@
 ##
 ## Supports both top-down ([constant CharacterBody2D.MOTION_MODE_FLOATING]) and platformer ([constant CharacterBody2D.MOTION_MODE_GROUNDED]) movement, optional acceleration, speed modifiers, gravity, and jumping.
 ##[br]Each feature is toggleable in the inspector and in code.
+##[br][br][b]Note:[/b] This assumes that the [Physics] class exists.
 
 @tool
 class_name ShortCharacter2D extends CharacterBody2D
@@ -138,8 +139,20 @@ enum JumpStrengthMode {
 ## Maximum number of mid-air jumps allowed after leaving the floor. Reset when [method CharacterBody2D.is_on_floor] is [code]true[/code]. Can't be negative.
 @export var jump_max_air_jumps: int = 0: set = set_jump_max_air_jumps
 
+## Grace period in [code]seconds[/code] after leaving the floor during which a grounded jump is still allowed. Can't be negative.
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var jump_coyote_time: float = 0.0: set = set_jump_coyote_time
+
+## Duration in [code]seconds[/code] a jump input pressed before landing stays buffered and triggers on touchdown. Can't be negative.
+@export_custom(PROPERTY_HINT_NONE, "suffix:sec") var jump_buffer_time: float = 0.0: set = set_jump_buffer_time
+
 ## Remaining mid-air jumps. Reset to [member jump_max_air_jumps] when grounded.
 var jump_air_jumps_left: int = 0: set = set_jump_air_jumps_left
+
+## Remaining coyote jump grace time in [code]seconds[/code].
+var jump_coyote_time_left: float = 0.0
+
+## Remaining buffered jump time in [code]seconds[/code].
+var jump_buffer_time_left: float = 0.0
 
 var _jump_queued: bool = false
 var _is_syncing: bool = false
@@ -269,6 +282,12 @@ func set_jump_max_air_jumps(value: int) -> void:
 	else:
 		jump_air_jumps_left = mini(jump_air_jumps_left, jump_max_air_jumps)
 
+func set_jump_coyote_time(value: float) -> void:
+	jump_coyote_time = maxf(value, 0.0)
+
+func set_jump_buffer_time(value: float) -> void:
+	jump_buffer_time = maxf(value, 0.0)
+
 func set_jump_air_jumps_left(value: int) -> void:
 	jump_air_jumps_left = clampi(value, 0, jump_max_air_jumps)
 #endregion setters
@@ -309,9 +328,9 @@ func get_jump_speed() -> float:
 
 
 #region methods
-## Returns [code]true[/code] if the character is currently allowed to jump. Override to customize jump conditions (such as coyote time).
+## Returns [code]true[/code] if the character is currently allowed to jump. Override to customize jump conditions.
 func can_jump() -> bool:
-	return is_on_floor() or jump_air_jumps_left > 0
+	return is_on_floor() or jump_air_jumps_left > 0 or jump_coyote_time_left > 0.0
 
 ## Attempts to jump if [method can_jump] returns [code]true[/code]. Returns [code]true[/code] if the jump executed.
 func jump() -> bool:
@@ -343,23 +362,32 @@ func calculate_velocity(current_velocity: Vector2, delta: float, move_direction:
 	
 	return result
 
-## Runs one simulation step using [param move_direction] and [param speed_multi]: updates [member CharacterBody2D.velocity], handles queued jumps, calls [method CharacterBody2D.move_and_slide], and refreshes [member jump_air_jumps_left].
+## Runs one simulation step using [param move_direction] and [param speed_multi]: updates [member CharacterBody2D.velocity], handles queued/buffered jumps, calls [method CharacterBody2D.move_and_slide], and refreshes floor timers.
 func simulate_movement(delta: float, move_direction: Vector2 = get_move_direction(), speed_multi: float = get_move_speed_multi()) -> void:
 	velocity = calculate_velocity(velocity, delta, move_direction, speed_multi)
-	if jump_on and _jump_queued:
+	if jump_on and (_jump_queued or jump_buffer_time_left > 0.0):
 		_jump_queued = false
 		jump()
 	move_and_slide()
 	if is_on_floor():
 		jump_air_jumps_left = jump_max_air_jumps
+		jump_coyote_time_left = jump_coyote_time
+		if jump_on and jump_buffer_time_left > 0.0:
+			jump()
+	else:
+		jump_coyote_time_left = maxf(jump_coyote_time_left - delta, 0.0)
+		jump_buffer_time_left = maxf(jump_buffer_time_left - delta, 0.0)
 #endregion methods
 
 
 #region virtual
 ## Virtual method executed when [method jump] succeeds. Consumes one air jump if not grounded and applies [method get_jump_speed] along [member CharacterBody2D.up_direction]. Override to replace or extend jump behavior.
 func _jump_logic() -> void:
-	if !is_on_floor():
+	if !is_on_floor() and jump_coyote_time_left <= 0.0:
 		jump_air_jumps_left -= 1
+	jump_coyote_time_left = 0.0
+	jump_buffer_time_left = 0.0
+	_jump_queued = false
 	velocity = velocity.slide(up_direction) + up_direction * get_jump_speed()
 
 func _ready() -> void:
@@ -376,6 +404,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if jump_on and jump_action and event.is_action_pressed(jump_action):
 		jump_pressed.emit()
 		_jump_queued = true
+		jump_buffer_time_left = jump_buffer_time
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or simulation_mode != SimulationMode.PROCESS: return
@@ -442,21 +471,15 @@ func _time_to_rate(time: float) -> float:
 	return move_speed / time
 
 func _sync_jump_velocity_from_height() -> void:
-	var gravity_mag: float = _get_configured_gravity().length() * gravity_multiplier
+	var gravity_mag: float = Physics.get_default_gravity_2d().length() * gravity_multiplier
 	jump_velocity = sqrt(2.0 * gravity_mag * jump_height) if gravity_mag > 0.0 else 0.0
 
 func _sync_jump_height_from_velocity() -> void:
-	var gravity_mag: float = _get_configured_gravity().length() * gravity_multiplier
+	var gravity_mag: float = Physics.get_default_gravity_2d().length() * gravity_multiplier
 	jump_height = (jump_velocity * jump_velocity) / (2.0 * gravity_mag) if gravity_mag > 0.0 else 0.0
-
-# IDEAS: Move to Physics or Helper.
-func _get_configured_gravity() -> Vector2:
-	var gravity_vector: Vector2 = ProjectSettings.get_setting("physics/2d/default_gravity_vector", Vector2.DOWN)
-	var gravity_strength: float = ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
-	return gravity_vector * gravity_strength
 
 func _get_effective_gravity() -> Vector2:
 	if !Engine.is_editor_hint() and is_inside_tree() and _physics_stepped:
 		return get_gravity() * gravity_multiplier
-	return _get_configured_gravity() * gravity_multiplier
+	return Physics.get_default_gravity_2d() * gravity_multiplier
 #endregion internal

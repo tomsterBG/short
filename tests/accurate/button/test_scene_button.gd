@@ -26,6 +26,7 @@ func test_initial_values():
 	assert_null(scene_button.press_stream, "Press stream is null.")
 	assert_eq(scene_button.press_stream_from_position, 0.0)
 	assert_eq(scene_button.press_stream_volume_db, 0.0)
+	assert_eq(scene_button.press_stream_bus, &"Master")
 
 func test_initial_method_values():
 	assert_eq(scene_button._get_configuration_warnings().size(), 1, "Scene is null.")

@@ -39,6 +39,7 @@ func test_initial_values():
 	assert_eq(health.resistance_percent, 0.0, "Percent resistance is 0.")
 	assert_eq(health.resistance_order, health.ResistanceOrder.PERCENT_FLAT, "Resistance order is percent flat.")
 	assert_eq(health.shield, null, "Shield is null as it is optional.")
+	assert_eq(health.shield_absorb_ratio, 1.0, "Shield absorbs 100% by default.")
 
 func test_initial_method_values():
 	assert_eq(health.get_health_ratio(), 1.0, "Health ratio is 1.")
@@ -60,6 +61,10 @@ func test_value_clamping():
 	assert_eq(health.resistance_percent, 100.0, "Can't set percent resistance above 100.")
 	health.resistance_percent = -1.0
 	assert_eq(health.resistance_percent, 0.0, "Percent resistance can't be negative.")
+	health.shield_absorb_ratio = -0.5
+	assert_eq(health.shield_absorb_ratio, 0.0, "Shield absorb ratio can't be negative.")
+	health.shield_absorb_ratio = 1.5
+	assert_eq(health.shield_absorb_ratio, 1.0, "Shield absorb ratio can't be above 1.")
 
 func test_signal_not_emitted():
 	assert_signal_not_emitted(health, "died")
@@ -123,14 +128,17 @@ func test_damage():
 	assert_eq(health.health, health.max_health - 10.0, "Take full damage.")
 	assert_eq(result.taken_damage, 10.0, "Take full damage.")
 	assert_eq(result.remaining_damage, 0.0, "No damage remains.")
+	assert_eq(result.resisted_damage, 0.0, "No damage resisted.")
 	result = health.damage(-10.0)
 	assert_eq(health.health, health.max_health - 10.0, "Don't take negative damage.")
 	assert_eq(result.taken_damage, 0.0, "Don't take negative damage.")
 	assert_eq(result.remaining_damage, 0.0, "No damage remains.")
+	assert_eq(result.resisted_damage, 0.0, "No damage resisted.")
 	result = health.damage(health.max_health * 2)
 	assert_eq(health.health, 0.0, "Take damage to 0 health.")
 	assert_eq(result.taken_damage, 90.0, "Take damage to 0 health.")
 	assert_eq(result.remaining_damage, health.max_health * 2 - result.taken_damage, "Some damage remains.")
+	assert_eq(result.resisted_damage, 0.0, "No damage resisted.")
 
 func test_heal():
 	var result := health.heal(10.0)
@@ -266,19 +274,23 @@ func test_resistance_flat():
 	var result := health.damage(11.0)
 	assert_eq(health.health, health.max_health - 10.0 - 1.0, "Take resisted damage.")
 	assert_eq(result.taken_damage, 1.0, "Take resisted damage.")
+	assert_eq(result.resisted_damage, 10.0, "Resisted 10 damage.")
 	health.health = health.max_health
 	result = health.damage(105.0)
 	assert_eq(health.health, health.max_health - 95.0, "Take resisted damage.")
 	assert_eq(result.taken_damage, 95.0, "Take resisted damage.")
+	assert_eq(result.resisted_damage, 10.0, "Resisted 10 damage.")
 	health.resistance_flat = 200.0
 	health.health = health.max_health
 	result = health.damage(250.0)
 	assert_eq(health.health, 50.0, "Take resisted damage.")
 	assert_eq(result.taken_damage, 50.0, "Take resisted damage.")
+	assert_eq(result.resisted_damage, 200.0, "Resisted 200 damage.")
 	assert_false(health.is_dead, "Don't die when raw damage is more than max_health.")
 	result = health.damage(-240.0)
 	assert_eq(health.health, 50.0, "Don't take negative damage.")
 	assert_eq(result.taken_damage, 0.0, "Don't take negative damage.")
+	assert_eq(result.resisted_damage, 0.0, "Don't resist negative damage.")
 
 func test_resistance_percent():
 	health.resistance_enabled = true
@@ -457,5 +469,38 @@ func test_thats_a_lot_of_damage():
 	assert_true(health.is_dead, "Health is dead.")
 	assert_false(shield1.is_dead, "Shield1 isn't dead.")
 	assert_false(shield2.is_dead, "Shield2 isn't dead.")
+
+func test_get_total_health():
+	assert_eq(health.get_total_health(), 100.0)
+	var shield1 := health.make_shield(50.0)
+	var shield2 := shield1.make_shield(25.0)
+	assert_eq(health.get_total_health(), 100.0, "Non-recursive ignores shields.")
+	assert_eq(health.get_total_health(Health.RECURSIVE), 175.0, "Recursive sums all shields.")
+	shield2.damage(10.0)
+	assert_eq(health.get_total_health(Health.RECURSIVE), 165.0)
+
+func test_shield_absorb_ratio():
+	var shield := health.make_shield(50.0)
+	health.shield_absorb_ratio = 0.8
+	
+	var result := health.damage(50.0, Health.RECURSIVE)
+	assert_eq(shield.health, 10.0, "Shield absorbs 80% of 50 = 40.")
+	assert_eq(health.health, 90.0, "Health takes remaining 20% = 10.")
+	assert_eq(result.shield_result.taken_damage, 40.0)
+	assert_eq(result.taken_damage, 10.0)
+	
+	result = health.damage(50.0, Health.RECURSIVE)
+	assert_eq(shield.health, 0.0)
+	assert_eq(health.health, 50.0, "Health takes bypassed 10 + overflow 30 = 40.")
+	assert_eq(result.shield_result.taken_damage, 10.0)
+	assert_eq(result.shield_result.remaining_damage, 30.0)
+	assert_eq(result.taken_damage, 40.0)
+	
+	shield.heal(50.0)
+	health.shield_absorb_ratio = 0.0
+	result = health.damage(20.0, Health.RECURSIVE)
+	assert_eq(shield.health, 50.0)
+	assert_eq(health.health, 30.0)
+	assert_eq(result.taken_damage, 20.0)
 #endregion shield
 #endregion tests

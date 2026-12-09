@@ -80,6 +80,21 @@ const MARS_MASS := 6.41693e23
 #endregion constants
 
 
+#region getters
+## Returns the configured 2D project gravity vector in [code]pixels/second^2[/code].
+static func get_default_gravity_2d() -> Vector2:
+	var gravity_vector: Vector2 = ProjectSettings.get_setting("physics/2d/default_gravity_vector", Vector2.DOWN)
+	var gravity_strength: float = ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
+	return gravity_vector * gravity_strength
+
+## Returns the configured 3D project gravity vector in [code]meters/second^2[/code].
+static func get_default_gravity_3d() -> Vector3:
+	var gravity_vector: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN)
+	var gravity_strength: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+	return gravity_vector * gravity_strength
+#endregion getters
+
+
 #region methods
 ## Returns force in [code]newtons[/code] between two point masses. See also [url=https://www.omnicalculator.com/physics/gravitational-force]Gravitational force calculator[/url].
 static func gravity_between(mass_1_kg: float, mass_2_kg: float, distance_m: float) -> float:

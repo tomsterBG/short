@@ -9,7 +9,6 @@
 # - More signals: shield_changed(is_cyclic: bool).
 # - Shield methods? what if revive() would propagate through all shields.
 # - Add an automatically updated variable shield_of or parent_health or parent_of, it holds the health this shield is a shield of.
-# - Add resisted_damage to DamageResult.
 # BAD IDEAS:
 # - Heal() can recursively heal shields.
 # - More signals: damaged(DamageResult), healed(HealResult).
@@ -82,7 +81,7 @@ const RECURSIVE = true
 @export_group("Resistance", "resistance_")
 
 ## Toggles resistance.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "Resistance Enabled") var resistance_enabled := false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var resistance_enabled := false
 
 ## Reduces incoming damage by this number. Used when calling [method damage] and ignored when setting [member health] directly.
 @export var resistance_flat := 0.0: set = set_resistance_flat
@@ -93,6 +92,17 @@ const RECURSIVE = true
 ## Controls the order in which [member resistance_flat] and [member resistance_percent] are applied. See [enum ResistanceOrder].
 @export var resistance_order := ResistanceOrder.PERCENT_FLAT
 	#endregion resistances
+
+	#region shield
+@export_group("Shield", "shield_")
+
+## Optional. If there's a shield, [member shield_absorb_ratio] of incoming [method damage] first goes through it. Useful for games with shields that guard your [member health]. See [method make_shield].
+##[br][br][b]Note:[/b] The shield can have its own shield! ([code]caution[/code]: don't make circular dependencies)
+@export var shield: Health: set = set_shield
+
+## Proportion of incoming [method damage] routed through [member shield] (from [code]0.0[/code] to [code]1.0[/code]). Remaining damage goes directly to this [Health].
+@export_range(0.0, 1.0) var shield_absorb_ratio: float = 1.0: set = set_shield_absorb_ratio
+	#endregion shield
 
 	#region other
 @export_group("Other")
@@ -105,10 +115,6 @@ var is_dead := false: set = set_is_dead
 
 ## Syntax sugar for ![member is_dead].
 var is_alive: bool: get = get_is_alive
-
-## Optional. If there's a shield, all [method damage] first goes through it. Useful for games with shields that guard your [member health]. See [method make_shield].
-##[br][br][b]Note:[/b] The shield can have its own shield! ([code]caution[/code]: don't make circular dependencies)
-@export var shield: Health: set = set_shield
 	#endregion other
 #endregion variables
 
@@ -129,22 +135,6 @@ func set_max_health(value: float) -> void:
 	max_health = value
 	set_health(health)
 
-func set_is_dead(value: bool) -> void:
-	if !can_die: is_dead = false; return
-	if !is_dead and value:
-		died.emit()
-	is_dead = value
-
-func set_can_die(value: bool) -> void:
-	can_die = value
-	set_is_dead(is_dead)
-
-func set_resistance_flat(value: float) -> void:
-	resistance_flat = max(value, 0.0)
-
-func set_resistance_percent(value: float) -> void:
-	resistance_percent = clamp(value, 0.0, 100.0)
-
 func set_shield(value: Health) -> void:
 	var old_shield := shield
 	shield = value
@@ -152,6 +142,25 @@ func set_shield(value: Health) -> void:
 		# Prevent cyclic chain from forming in the first place.
 		shield = old_shield
 	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_shield_absorb_ratio(value: float) -> void:
+	shield_absorb_ratio = clampf(value, 0.0, 1.0)
+
+func set_can_die(value: bool) -> void:
+	can_die = value
+	set_is_dead(is_dead)
+
+func set_is_dead(value: bool) -> void:
+	if !can_die: is_dead = false; return
+	if !is_dead and value:
+		died.emit()
+	is_dead = value
+
+func set_resistance_flat(value: float) -> void:
+	resistance_flat = max(value, 0.0)
+
+func set_resistance_percent(value: float) -> void:
+	resistance_percent = clamp(value, 0.0, 100.0)
 #endregion setters
 
 
@@ -169,6 +178,12 @@ func get_health_ratio() -> float:
 func get_missing_health() -> float:
 	return max_health - health
 
+## Returns [member health], plus all [member shield] health if [param recursive] is [code]true[/code].
+func get_total_health(recursive := false) -> float:
+	if recursive and shield:
+		return health + shield.get_total_health(recursive)
+	return health
+
 func get_is_alive() -> bool:
 	return !is_dead
 
@@ -183,13 +198,15 @@ func get_damage_after_resistance(value: float) -> float:
 
 
 #region methods
-## Damages this [Health]. Prevents negative damage. Applies resistances with [method get_damage_after_resistance]. If [param recursive] is [code]true[/code], each [member shield] will absorb damage before damaging this [Health].
+## Damages this [Health]. Prevents negative damage. Applies resistances with [method get_damage_after_resistance]. If [param recursive] is [code]true[/code], [member shield] intercepts [member shield_absorb_ratio] of the damage before damaging this [Health].
 func damage(value: float, recursive := false) -> DamageResult:
 	var shield_result := DamageResult.new()
-	if recursive and shield and shield.health > 0.0:
-		shield_result = shield.damage(value, recursive)
-		value = shield_result.remaining_damage
-	var damage_after_resistance := get_damage_after_resistance(value)
+	if recursive and shield and shield.health > 0.0 and shield_absorb_ratio > 0.0:
+		var shield_input := value * shield_absorb_ratio
+		shield_result = shield.damage(shield_input, recursive)
+		value = (value - shield_input) + shield_result.remaining_damage
+	var clamped_damage := maxf(value, 0.0)
+	var damage_after_resistance := get_damage_after_resistance(clamped_damage)
 	var old_health := health
 	health -= damage_after_resistance
 	
@@ -197,6 +214,7 @@ func damage(value: float, recursive := false) -> DamageResult:
 	damage_result.shield_result = shield_result
 	damage_result.taken_damage = old_health - health
 	damage_result.remaining_damage = damage_after_resistance - damage_result.taken_damage
+	damage_result.resisted_damage = clamped_damage - damage_after_resistance
 	return damage_result
 
 ## Heals this [Health]. Prevents negative heal.
@@ -268,6 +286,8 @@ class DamageResult:
 	var taken_damage: float
 	## The remaining damage. If this is a [member Health.shield], its parent [Health] will take the damage.
 	var remaining_damage: float
+	## The damage prevented by resistances on this [Health].
+	var resisted_damage: float
 
 ## The result returned by [method Health.heal].
 class HealResult:

@@ -62,6 +62,10 @@ func test_initial_values() -> void:
 	assert_eq(character.jump_velocity, 420.0)
 	assert_eq(character.jump_max_air_jumps, 0)
 	assert_eq(character.jump_air_jumps_left, 0)
+	assert_eq(character.jump_coyote_time, 0.0)
+	assert_eq(character.jump_coyote_time_left, 0.0)
+	assert_eq(character.jump_buffer_time, 0.0)
+	assert_eq(character.jump_buffer_time_left, 0.0)
 	
 	# Derived initial getter values.
 	assert_eq(character.get_move_direction(), Vector2.ZERO)
@@ -159,6 +163,11 @@ func test_gravity_and_jump_setters() -> void:
 	character.jump_air_jumps_left = 2
 	character.jump_max_air_jumps = 1
 	assert_eq(character.jump_air_jumps_left, 1)
+	
+	character.jump_coyote_time = -1.0
+	assert_eq(character.jump_coyote_time, 0.0)
+	character.jump_buffer_time = -1.0
+	assert_eq(character.jump_buffer_time, 0.0)
 
 
 func test_get_move_direction() -> void:
@@ -417,4 +426,118 @@ func test_configuration_warnings() -> void:
 	
 	character.gravity_multiplier = 0.0
 	assert_gt(character._get_configuration_warnings().size(), 0, "Height mode with 0 gravity_multiplier warns.")
+
+func test_coyote_time() -> void:
+	character.simulation_mode = ShortCharacter2D.SimulationMode.MANUAL
+	character.motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
+	character.gravity_on = true
+	character.jump_on = true
+	character.jump_coyote_time = 0.15
+	character.jump_max_air_jumps = 1
+	
+	var char_shape := CollisionShape2D.new()
+	var char_rect := RectangleShape2D.new()
+	char_rect.size = Vector2(20.0, 20.0)
+	char_shape.shape = char_rect
+	character.add_child(char_shape)
+	
+	var floor_body := StaticBody2D.new()
+	floor_body.position = Vector2(0.0, 20.0)
+	var floor_shape := CollisionShape2D.new()
+	var floor_rect := RectangleShape2D.new()
+	floor_rect.size = Vector2(20.0, 20.0)
+	floor_shape.shape = floor_rect
+	floor_body.add_child(floor_shape)
+	add_child_autofree(floor_body)
+	
+	await wait_physics_frames(2)
+	character.simulate_movement(1.0 / 60.0, Vector2.ZERO, 1.0)
+	assert_true(character.is_on_floor())
+	assert_almost_eq(character.jump_coyote_time_left, 0.15, GConst.ERROR_INTERVAL)
+	
+	# Leave floor and step 0.05s: still within coyote window, jump must NOT consume air jump.
+	floor_body.position = Vector2(500.0, 20.0)
+	await wait_physics_frames(1)
+	character.simulate_movement(0.05, Vector2.ZERO, 1.0)
+	assert_false(character.is_on_floor())
+	assert_true(character.can_jump())
+	assert_true(character.jump())
+	assert_eq(character.jump_air_jumps_left, 1, "Coyote jump must not consume an air jump.")
+	assert_eq(character.jump_coyote_time_left, 0.0, "Coyote time resets after jumping.")
+	
+	# Jumping a second time right away must consume the air jump (cannot reuse coyote time).
+	assert_true(character.jump())
+	assert_eq(character.jump_air_jumps_left, 0, "Second jump consumes air jump.")
+	assert_false(character.jump(), "No jumps left.")
+	
+	# Step past coyote window without jumping -> air jump consumed instead.
+	floor_body.position = Vector2(0.0, 20.0)
+	character.position = Vector2.ZERO
+	character.velocity = Vector2.ZERO
+	await wait_physics_frames(1)
+	character.simulate_movement(1.0 / 60.0, Vector2.ZERO, 1.0)
+	assert_true(character.is_on_floor())
+	floor_body.position = Vector2(500.0, 20.0)
+	await wait_physics_frames(1)
+	character.simulate_movement(0.2, Vector2.ZERO, 1.0)
+	assert_eq(character.jump_coyote_time_left, 0.0)
+	assert_true(character.jump())
+	assert_eq(character.jump_air_jumps_left, 0, "Expired coyote window falls back to air jump.")
+
+func test_jump_buffer() -> void:
+	character.simulation_mode = ShortCharacter2D.SimulationMode.MANUAL
+	character.motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
+	character.gravity_on = true
+	character.jump_on = true
+	character.jump_action = &"walk_up"
+	character.jump_buffer_time = 0.15
+	character.jump_strength_mode = ShortCharacter2D.JumpStrengthMode.VELOCITY
+	character.jump_velocity = 400.0
+	
+	var char_shape := CollisionShape2D.new()
+	var char_rect := RectangleShape2D.new()
+	char_rect.size = Vector2(20.0, 20.0)
+	char_shape.shape = char_rect
+	character.add_child(char_shape)
+	
+	var floor_body := StaticBody2D.new()
+	floor_body.position = Vector2(0.0, 22.0)
+	var floor_shape := CollisionShape2D.new()
+	var floor_rect := RectangleShape2D.new()
+	floor_rect.size = Vector2(200.0, 20.0)
+	floor_shape.shape = floor_rect
+	floor_body.add_child(floor_shape)
+	add_child_autofree(floor_body)
+	
+	await wait_physics_frames(2)
+	
+	# Press jump while still airborne: buffered for 0.15s.
+	var event := InputEventAction.new()
+	event.action = &"walk_up"
+	event.pressed = true
+	character.simulation_mode = ShortCharacter2D.SimulationMode.PHYSICS_PROCESS
+	character._unhandled_input(event)
+	character.simulation_mode = ShortCharacter2D.SimulationMode.MANUAL
+	assert_almost_eq(character.jump_buffer_time_left, 0.15, GConst.ERROR_INTERVAL)
+	
+	# Land within buffer window -> jumps automatically on landing.
+	character.velocity = Vector2(0.0, 200.0)
+	character.simulate_movement(0.05, Vector2.ZERO, 1.0)
+	assert_signal_emitted(character, &"jumped")
+	assert_eq(character.jump_buffer_time_left, 0.0)
+	
+	# Buffer expires before landing -> no jump on landing.
+	character.position = Vector2(0.0, -50.0)
+	character.velocity = Vector2.ZERO
+	character.simulate_movement(1.0 / 60.0, Vector2.ZERO, 1.0)
+	assert_false(character.is_on_floor())
+	character.simulation_mode = ShortCharacter2D.SimulationMode.PHYSICS_PROCESS
+	character._unhandled_input(event)
+	character.simulation_mode = ShortCharacter2D.SimulationMode.MANUAL
+	character.simulate_movement(0.2, Vector2.ZERO, 1.0)
+	assert_eq(character.jump_buffer_time_left, 0.0)
+	character.position = Vector2.ZERO
+	character.velocity = Vector2(0.0, 200.0)
+	character.simulate_movement(0.05, Vector2.ZERO, 1.0)
+	assert_signal_emit_count(character, &"jumped", 1)
 #endregion tests
