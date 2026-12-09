@@ -31,7 +31,7 @@ class_name ShortVSlider extends VSlider
 #region virtual
 func _get_tooltip(_at_position: Vector2) -> String:
 	if !tooltip_enabled: return tooltip_text
-	return tooltip_format_string % ArrayLib.get_object_properties(self, ArrayLib.from_csv(tooltip_properties))
+	return tooltip_format_string % ArrayLib.get_object_properties(self, Array(ArrayLib.from_csv(tooltip_properties)))
 
 func _value_changed(_new_value: float) -> void:
 	if Engine.is_editor_hint(): return

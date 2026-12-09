@@ -41,7 +41,7 @@ class_name ShortButton extends Button
 #region virtual
 func _get_tooltip(_at_position: Vector2) -> String:
 	if !tooltip_enabled: return tooltip_text
-	return tooltip_format_string % ArrayLib.get_object_properties(self, ArrayLib.from_csv(tooltip_properties))
+	return tooltip_format_string % ArrayLib.get_object_properties(self, Array(ArrayLib.from_csv(tooltip_properties)))
 
 func _pressed() -> void:
 	if Engine.is_editor_hint(): return
@@ -53,12 +53,15 @@ func _pressed() -> void:
 	
 	if animation_enabled:
 		if !button_pressed and toggle_mode and animation_reverse_on_toggle_off:
-			animation_press.update_animation_player(self)
-			animation_press.play_backwards()
+			if animation_press:
+				animation_press.update_animation_player(self)
+				animation_press.play_backwards()
 		elif !button_pressed and toggle_mode:
-			animation_unpress.update_animation_player(self)
-			animation_unpress.play()
+			if animation_unpress:
+				animation_unpress.update_animation_player(self)
+				animation_unpress.play()
 		else:
-			animation_press.update_animation_player(self)
-			animation_press.play()
+			if animation_press:
+				animation_press.update_animation_player(self)
+				animation_press.play()
 #endregion virtual

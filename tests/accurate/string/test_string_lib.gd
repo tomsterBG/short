@@ -3,6 +3,7 @@ extends GutTest
 
 #region constants
 const ALLOW_EMPTY := true
+const CASE_SENSITIVE := true
 #endregion constants
 
 
@@ -44,6 +45,7 @@ func test_get_base_class():
 func test_get_referenced_classes():
 	assert_eq(StringLib.get_referenced_classes("Convert.meter_to_cm(9.0)"), {&"Convert": 1})
 	assert_eq(StringLib.get_referenced_classes("Vector2i(8, 2)"), {&"Vector2i": 1})
+	assert_eq(StringLib.get_referenced_classes("var a: Node\nfunc f():\n\tConvert.meter_to_cm(9.0)"), {&"Node": 1, &"Convert": 1})
 
 func test_get_indent_level():
 	assert_eq(StringLib.get_indent_level(""), 0)
@@ -99,6 +101,8 @@ func test_get_lines_in_file():
 
 func test_get_line_at_offset():
 	assert_eq(StringLib.get_line_at_offset("", 0), 1)
+	assert_eq(StringLib.get_line_at_offset("a\n", 0), 1)
+	assert_eq(StringLib.get_line_at_offset("a\n", 1), 1)
 	assert_eq(StringLib.get_line_at_offset("string", 999), 1)
 	assert_eq(StringLib.get_line_at_offset("string\ntwo", 999), 2)
 	assert_eq(StringLib.get_line_at_offset("string\n\nthree", 6), 1)
@@ -131,6 +135,8 @@ func test_is_affirmative():
 	assert_true(StringLib.is_affirmative("y"), "Affirmative.")
 	assert_true(StringLib.is_affirmative("yes"), "Affirmative.")
 	assert_true(StringLib.is_affirmative("true"), "Affirmative.")
+	assert_true(StringLib.is_affirmative("Yes"), "Affirmative regardless of case.")
+	assert_true(StringLib.is_affirmative("TRUE"), "Affirmative regardless of case.")
 	
 	assert_false(StringLib.is_affirmative("false"), "Not affirmative.")
 	assert_false(StringLib.is_affirmative("no"), "Not affirmative.")
@@ -138,14 +144,17 @@ func test_is_affirmative():
 	assert_false(StringLib.is_affirmative("0"), "Not affirmative.")
 	assert_false(StringLib.is_affirmative(""), "Not affirmative.")
 	
-	assert_true(StringLib.is_affirmative("да", ["да", "ok"]), "Affirmative.")
-	assert_false(StringLib.is_affirmative("yes", ["да", "ok"]), "Not affirmative.")
+	assert_true(StringLib.is_affirmative("да", !CASE_SENSITIVE, ["да", "ok"]), "Affirmative.")
+	assert_false(StringLib.is_affirmative("yes", !CASE_SENSITIVE, ["да", "ok"]), "Not affirmative.")
+	assert_false(StringLib.is_affirmative("Yes", CASE_SENSITIVE), "Not affirmative, case-sensitive.")
 
 func test_is_negative():
 	assert_true(StringLib.is_negative("0"), "Negative.")
 	assert_true(StringLib.is_negative("n"), "Negative.")
 	assert_true(StringLib.is_negative("no"), "Negative.")
 	assert_true(StringLib.is_negative("false"), "Negative.")
+	assert_true(StringLib.is_negative("No"), "Negative regardless of case.")
+	assert_true(StringLib.is_negative("FALSE"), "Negative regardless of case.")
 	
 	assert_false(StringLib.is_negative("true"), "Not negative.")
 	assert_false(StringLib.is_negative("yes"), "Not negative.")
@@ -153,8 +162,9 @@ func test_is_negative():
 	assert_false(StringLib.is_negative("1"), "Not negative.")
 	assert_false(StringLib.is_negative(""), "Not negative.")
 	
-	assert_true(StringLib.is_negative("не", ["не", "ew"]), "Negative.")
-	assert_false(StringLib.is_negative("no", ["не", "ew"]), "Not negative.")
+	assert_true(StringLib.is_negative("не", !CASE_SENSITIVE, ["не", "ew"]), "Negative.")
+	assert_false(StringLib.is_negative("no", !CASE_SENSITIVE, ["не", "ew"]), "Not negative.")
+	assert_false(StringLib.is_negative("No", CASE_SENSITIVE), "Not negative, case-sensitive.")
 
 func test_is_binary():
 	assert_true(StringLib.is_binary("100111011101100"), "A number in binary.")
@@ -190,9 +200,11 @@ func test_is_func_definition():
 	assert_true(StringLib.is_func_definition("static func my_problem"), "A function.")
 	assert_true(StringLib.is_func_definition("static  func my_problem()"), "A function.")
 	assert_true(StringLib.is_func_definition("@abstract func my_problem"), "A function.")
+	assert_true(StringLib.is_func_definition("@abstract static func my_problem()"), "A function.")
 	assert_false(StringLib.is_func_definition("static var"), "Not a function.")
 	assert_false(StringLib.is_func_definition(""), "Not a function.")
 	assert_false(StringLib.is_func_definition("""# - Optimize the ordering of (line.contains("var") or line.contains("func") or line.contains("signal") or line.contains("const")) with data. Run a script that says "Definitions: var - x, func - x, signal - x, const - x\""""), "Not a function.")
+	assert_false(StringLib.is_func_definition("var f = func ()"), "Lambda assignment is not a function.")
 
 func test_is_var_definition():
 	assert_true(StringLib.is_var_definition("var hello"), "A variable.")

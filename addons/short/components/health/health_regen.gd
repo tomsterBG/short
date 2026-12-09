@@ -10,7 +10,7 @@
 ## Regeneration for [Health].
 ##
 ##[br][br][b]Note:[/b] This overrides [method Node._process] and [method Node._get_configuration_warnings]. Use [code]super()[/code] if you want to extend the same methods.
-##[br][br][b]Note:[/b] This assumes that the [Health] class exists.
+##[br][br][b]Note:[/b] This assumes that the [Health] and [SignalLib] classes exist.
 
 @tool
 @icon("health.svg")
@@ -35,6 +35,9 @@ class_name HealthRegen extends Node
 ## Heal this much [member Health.health] each second.
 @export_custom(PROPERTY_HINT_NONE, "suffix:hp/s") var regen_per_second := 0.0
 
+## Toggles if regen runs while [member health] has [member Health.is_dead] set to [code]true[/code].
+@export var regen_when_dead := false
+
 @export_subgroup("Pause", "regen_pause")
 
 ## Toggles if regen pauses when [member health] is damaged.
@@ -50,10 +53,7 @@ var regen_pause_time_left := 0.0: set = set_regen_pause_time_left
 
 #region setters
 func set_health(value: Health) -> void:
-	if health:
-		health.health_changed.disconnect(_on_health_changed)
-	if value:
-		value.health_changed.connect(_on_health_changed)
+	SignalLib.reconnect(health, value, &"health_changed", _on_health_changed)
 	health = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
 
@@ -65,7 +65,7 @@ func set_regen_pause_time_left(value: float) -> void:
 #region getters
 ## If [member Health.health] was [code]0[/code], how long until it fully regens to [member Health.max_health]?
 func get_seconds_for_full_regen() -> float:
-	if !regen_enabled or regen_per_second == 0.0: return INF
+	if !health or !regen_enabled or regen_per_second == 0.0: return INF
 	return health.max_health / regen_per_second
 
 ## How many seconds since pausing regen?
@@ -87,7 +87,7 @@ func is_regen_paused() -> bool:
 ## Simulate regen for [param delta] seconds.
 func simulate_regen(delta: float) -> SimulateRegenResult:
 	var result := SimulateRegenResult.new()
-	if !health or !regen_enabled or regen_per_second == 0.0:
+	if !health or !regen_enabled or regen_per_second == 0.0 or (!regen_when_dead and health.is_dead):
 		result.success = false
 		return result
 	

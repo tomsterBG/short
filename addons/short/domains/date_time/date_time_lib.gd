@@ -48,8 +48,7 @@ static func get_weekday_of_date(date: DateInfo) -> Time.Weekday:
 
 ## Returns the weekday of the current date in the [url=https://en.wikipedia.org/wiki/ISO_8601]ISO 8601[/url] standard from [code]1[/code] to [code]7[/code].
 static func get_iso_weekday_of_date(date: DateInfo) -> int:
-	var datetime_dict := Time.get_datetime_dict_from_datetime_string("%d-%d-%d" % [date.year, date.month, date.day], true)
-	return weekday_godot_to_iso(datetime_dict.weekday) as Time.Weekday
+	return weekday_godot_to_iso(get_weekday_of_date(date))
 
 ## Returns the number of weeks in a given [param year] according to the [url=https://en.wikipedia.org/wiki/ISO_8601]ISO 8601[/url] standard.
 static func get_iso_weeks_in_year(year: int) -> int:
@@ -87,7 +86,7 @@ static func get_iso_week_number(date: DateInfo) -> int:
 
 ## Returns timezone offset from UTC in seconds.
 static func get_timezone_offset() -> int:
-	return int(Convert.min_to_sec(Time.get_time_zone_from_system().bias))
+	return Time.get_time_zone_from_system().bias * 60
 #endregion getters
 
 

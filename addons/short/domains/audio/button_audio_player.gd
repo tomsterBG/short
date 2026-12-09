@@ -3,6 +3,7 @@
 # - Add hover sound.
 
 ## An [AudioStreamPlayer] that specifically plays sounds for any [BaseButton].
+##[br][br][b]Note:[/b] This assumes that the [SignalLib] class exists.
 
 @tool
 class_name ButtonAudioPlayer extends AudioStreamPlayer
@@ -22,9 +23,8 @@ class_name ButtonAudioPlayer extends AudioStreamPlayer
 
 #region setters
 func set_button(value: BaseButton) -> void:
+	SignalLib.reconnect(button, value, &"pressed", _on_button_pressed)
 	button = value
-	if button:
-		button.pressed.connect(_on_button_pressed)
 	if Engine.is_editor_hint():
 		update_configuration_warnings()
 #endregion setters

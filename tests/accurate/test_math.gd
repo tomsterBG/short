@@ -23,6 +23,7 @@ func test_fibonacci():
 	assert_eq(Math.fibonacci(3), 2)
 	assert_eq(Math.fibonacci(4), 3)
 	assert_eq(Math.fibonacci(5), 5)
+	assert_eq(Math.fibonacci(40), 102_334_155)
 
 func test_factorial():
 	assert_eq(Math.factorial(0), 1)
@@ -31,6 +32,7 @@ func test_factorial():
 	assert_eq(Math.factorial(3), 6)
 	assert_eq(Math.factorial(4), 24)
 	assert_eq(Math.factorial(5), 120)
+	assert_eq(Math.factorial(12), 479_001_600)
 
 func test_pascal_triangle():
 	assert_eq(Math.pascal_triangle(0, 0), 1)
@@ -40,6 +42,7 @@ func test_pascal_triangle():
 	assert_eq(Math.pascal_triangle(1, 2), 2)
 	assert_eq(Math.pascal_triangle(2, 2), 1)
 	assert_eq(Math.pascal_triangle(2, 4), 6)
+	assert_eq(Math.pascal_triangle(15, 30), 155_117_520)
 
 func test_sphere():
 	assert_almost_eq(Math.sphere_surface(9.0), 1017.876_020, GConst.ERROR_INTERVAL)

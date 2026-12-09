@@ -6,7 +6,6 @@
 # - find_child_with_method, find_child_with_signal, find_children_with_method, find_children_with_signal
 # TODO:
 # - Create FileLib or DirLib because many helpers here already are file-related.
-# - diff_arrays(old, new) -> added, removed, stayed
 # - diff_properties(obj_a: Object, obj_b: Object) -> PackedStringArray
 # - get_deep_value(object, value) -> Variant
 # - set_deep_value(object: Object, path: String, value: Variant) -> void
@@ -14,7 +13,6 @@
 # - get_dir_file_extensions() -> PackedStringArray: like get_dir_children, but returns a list of file extensions
 # - get_descendants(node: Node, type_hint := &"Node") -> Array[Node]
 # - free_children(node: Node) -> void
-# - get_uid_path(resource: Resource) -> String
 # - is_uid_string(string: String) -> bool: maybe for StringLib?
 # - array_to_dict(key: StringName, value: Array) -> Dictionary
 # - filter_by_method(array: Array, method_name: StringName) -> Array

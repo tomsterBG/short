@@ -36,6 +36,7 @@ func test_get_objects_property():
 
 func test_get_object_properties():
 	assert_eq(ArrayLib.get_object_properties(objects_read[0], [^"gizmo_extents", ^"nothing", ^"scale"]), [19.0, null, Vector2.ONE])
+	assert_eq(ArrayLib.get_object_properties(objects_read[0], Array(ArrayLib.from_csv("gizmo_extents,nothing,scale"))), [19.0, null, Vector2.ONE])
 
 func test_get_total_weight():
 	var weighted_array: Array[ArrayLib.WeightedValue] = [
@@ -67,6 +68,8 @@ func test_cleanup():
 	assert_eq(ArrayLib.cleanup([objects_read[0], marker, objects_read[1]]), [objects_read[0], objects_read[1]])
 	marker = Marker2D.new()
 	assert_eq(ArrayLib.cleanup([objects_read[0], marker, objects_read[1]]), [objects_read[0], marker, objects_read[1]])
+	marker.queue_free()
+	assert_eq(ArrayLib.cleanup([objects_read[0], marker, objects_read[1]]), [objects_read[0], objects_read[1]])
 	marker.free()
 	assert_eq(ArrayLib.cleanup([objects_read[0], marker, objects_read[1]]), [objects_read[0], objects_read[1]])
 
@@ -97,19 +100,72 @@ func test_contains_all():
 	var marker: Marker2D = null
 	assert_false(ArrayLib.contains_all(objects_read, [objects_read[0], marker, objects_read[1]]))
 
+func test_get_children():
+	var leaf := TestTreeObject.new(10)
+	var branch := TestTreeObject.new(2, [leaf])
+	var root := TestTreeObject.new(1, [branch])
+	root.box = TestChildrenBox.new([branch])
+	
+	var context := ArrayLib.FindObjectContext.new([], func(_obj: Object) -> bool: return false)
+	assert_eq(context.get_children(root), [])
+	
+	context.object_children = &"children"
+	assert_eq(context.get_children(root), [branch])
+	
+	context.object_children = &"box.array"
+	assert_eq(context.get_children(root), [branch])
+	
+	context.object_children = &"get_my_children()"
+	assert_eq(context.get_children(root), [branch])
+	
+	context.object_children = &"box.get_array()"
+	assert_eq(context.get_children(root), [branch])
+	
+	context.object_children = &"missing.get_array()"
+	assert_eq(context.get_children(root), [])
+
 func test_find_object():
 	var context := ArrayLib.FindObjectContext.new(
 		objects_read,
 		func(obj: Object) -> bool: return obj[&"gizmo_extents"] == 3.0)
 	assert_eq(ArrayLib.find_object(context), objects_read[1])
-	# TODO: Test recursive behavior with one parameter, two dot-syntax parameters and method parameters.
+	
+	var deep_leaf := TestTreeObject.new(42)
+	var mid := TestTreeObject.new(2, [deep_leaf])
+	var root := TestTreeObject.new(1, [mid])
+	root.box = TestChildrenBox.new([mid])
+	mid.box = TestChildrenBox.new([deep_leaf])
+	var roots: Array[Object] = [root]
+	
+	for children_path: StringName in [&"children", &"box.array", &"get_my_children()", &"box.get_array()"]:
+		var tree_context := ArrayLib.FindObjectContext.new(
+			roots,
+			func(obj: Object) -> bool: return (obj as TestTreeObject).id == 42,
+			children_path)
+		assert_eq(ArrayLib.find_object(tree_context), deep_leaf)
+		assert_eq(tree_context.objects, roots, "Must not mutate context.objects during recursion.")
 
 func test_find_objects():
 	var context := ArrayLib.FindObjectContext.new(
 		objects_read,
 		func(obj: Object) -> bool: return obj[&"gizmo_extents"] == 3.0)
 	assert_eq(ArrayLib.find_objects(context), [objects_read[1], objects_read[3]])
-	# TODO: Test recursive behavior with one parameter, two dot-syntax parameters and method parameters.
+	
+	var match_1 := TestTreeObject.new(7)
+	var match_2 := TestTreeObject.new(7)
+	var mid := TestTreeObject.new(2, [match_1])
+	var root := TestTreeObject.new(7, [mid, match_2])
+	root.box = TestChildrenBox.new([mid, match_2])
+	mid.box = TestChildrenBox.new([match_1])
+	var roots: Array[Object] = [root]
+	
+	for children_path: StringName in [&"children", &"box.array", &"get_my_children()", &"box.get_array()"]:
+		var tree_context := ArrayLib.FindObjectContext.new(
+			roots,
+			func(obj: Object) -> bool: return (obj as TestTreeObject).id == 7,
+			children_path)
+		assert_eq(ArrayLib.find_objects(tree_context), [root, match_1, match_2])
+		assert_eq(tree_context.objects, roots, "Must not mutate context.objects during recursion.")
 
 func test_sum_property():
 	assert_eq(ArrayLib.sum_property(objects_read, &"gizmo_extents"), 33.0)
@@ -164,7 +220,8 @@ func test_diff():
 func test_sync_nodes():
 	var data_array := [1, 3, 9]
 	var parent_node := Node.new()
-	var factory := func(data: int) -> Node: return Node.new()
+	add_child_autofree(parent_node)
+	var factory := func(_data: int) -> Node: return Node.new()
 	var sync_context := ArrayLib.SyncContext.new(data_array, parent_node, factory, &"synced_node")
 	ArrayLib.sync_nodes(sync_context)
 	assert_eq(parent_node.get_children().size(), 3)
@@ -183,3 +240,31 @@ func test_sync_nodes():
 func test_from_csv():
 	assert_eq(ArrayLib.from_csv("Hello,world,!"), PackedStringArray(["Hello", "world", "!"]))
 #endregion tests
+
+
+#region classes
+class TestChildrenBox:
+	var array: Array = []
+	
+	
+	func _init(p_array: Array = []) -> void:
+		array = p_array
+	
+	
+	func get_array() -> Array:
+		return array
+
+class TestTreeObject:
+	var id: int = 0
+	var children: Array = []
+	var box: TestChildrenBox
+	
+	
+	func _init(p_id: int = 0, p_children: Array = []) -> void:
+		id = p_id
+		children = p_children
+	
+	
+	func get_my_children() -> Array:
+		return children
+#endregion classes

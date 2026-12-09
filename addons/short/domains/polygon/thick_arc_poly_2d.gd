@@ -1,3 +1,6 @@
+# IDEAS:
+# - inner from_angle and to_angle offset - useful for slanted sides
+
 ## A procedurally generated thick arc.
 ##
 ##[br][br][b]Note:[/b] This assumes that the [PolyLib] class exists.
@@ -39,10 +42,10 @@ class_name ThickArcPoly2D extends ProceduralPoly2D
 		radius_curve = value
 		call_remake_polygon()
 
-## Vertices of each arc. The total shape vertices are equal to [member vertices] [code]* 2[/code]. Can't be less than [code]1[/code].
+## Vertices of each arc. The total shape vertices are equal to [member vertices] [code]* 2[/code]. Can't be less than [code]2[/code].
 @export var vertices: int = 6:
 	set(value):
-		vertices = maxi(value, 0)
+		vertices = maxi(value, 2)
 		call_remake_polygon()
 
 ## Local offset, visual only.

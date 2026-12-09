@@ -63,10 +63,11 @@ static func get_objects_property(objects: Array[Object], property_path: NodePath
 
 ## Returns an [Array] of values extracted from the [param property_paths] of the [param object].
 ##[br][br]Fills each failed path with [code]null[/code], this way input indices correspond to output indices.
-static func get_object_properties(object: Object, property_paths: Array[NodePath]) -> Array:
+##[br][br][param property_paths] is an [Array] of [NodePath] or [String].
+static func get_object_properties(object: Object, property_paths: Array) -> Array:
 	var result := []
 	
-	for property_path in property_paths:
+	for property_path: String in property_paths:
 		result.append(object.get_indexed(property_path))
 	
 	return result
@@ -116,9 +117,8 @@ static func cleanup(array: Array) -> Array:
 	return array.filter(
 		func(item: Variant) -> bool:
 			if typeof(item) == TYPE_OBJECT:
-				if item and item is Node:
-					return !item.is_queued_for_deletion()
-				return is_instance_valid(item)
+				if !is_instance_valid(item): return false
+				return !(item is Node and item.is_queued_for_deletion())
 			return item != null
 	)
 
@@ -140,45 +140,33 @@ static func flatten(array: Array, depth := 999) -> Array:
 ##[br][br]By default, [enum IntersectMode] is [code]STANDARD[/code].
 ##[br]Use [code]IntersectMode.B_IS_FILTER[/code] to treat this as a filter where all copies in A are included if the item exists in B.
 static func intersect(array_a: Array, array_b: Array, mode := IntersectMode.STANDARD) -> Array:
+	if mode == IntersectMode.B_IS_FILTER:
+		return array_a.filter(func(item: Variant) -> bool: return array_b.has(item))
+	
 	var result: Array = []
-	
-	match mode:
-		IntersectMode.STANDARD:
-			var temp_b: Array = array_b.duplicate()
-			for item: Variant in array_a:
-				var index: int = temp_b.find(item)
-				if index != -1:
-					result.append(item)
-					temp_b.remove_at(index)
-		
-		IntersectMode.B_IS_FILTER:
-			for item: Variant in array_a:
-				if array_b.has(item):
-					result.append(item)
-	
+	var temp_b: Array = array_b.duplicate()
+	for item: Variant in array_a:
+		var index: int = temp_b.find(item)
+		if index != -1:
+			result.append(item)
+			temp_b.remove_at(index)
 	return result
 
 ## Returns an array of items that are in [param array_a] but NOT in [param array_b].
 ##[br][br]By default, [enum ExcludeMode] is [code]STANDARD[/code].
 ##[br]Use [code]ExcludeMode.B_IS_FILTER[/code] to treat this as a filter where all copies in A are excluded if the item exists in B.
 static func exclude(array_a: Array, array_b: Array, mode := ExcludeMode.STANDARD) -> Array:
+	if mode == ExcludeMode.B_IS_FILTER:
+		return array_a.filter(func(item: Variant) -> bool: return !array_b.has(item))
+	
 	var result: Array = []
-	
-	match mode:
-		ExcludeMode.STANDARD:
-			var temp_b: Array = array_b.duplicate()
-			for item: Variant in array_a:
-				var index: int = temp_b.find(item)
-				if index == -1:
-					result.append(item)
-				else:
-					temp_b.remove_at(index)
-		
-		ExcludeMode.B_IS_FILTER:
-			for item: Variant in array_a:
-				if !array_b.has(item):
-					result.append(item)
-	
+	var temp_b: Array = array_b.duplicate()
+	for item: Variant in array_a:
+		var index: int = temp_b.find(item)
+		if index == -1:
+			result.append(item)
+		else:
+			temp_b.remove_at(index)
 	return result
 
 ## Returns an array combining both arrays, except duplicates.
@@ -208,23 +196,14 @@ static func find_object(context: FindObjectContext) -> Object:
 		if context.condition.call(object):
 			return object
 		
-		if context.object_children.is_empty(): continue
+		var children: Array = context.get_children(object)
+		if children.is_empty(): continue
 		
-		var properties := context.object_children.split(".", !StringLib.ALLOW_EMPTY)
-		var children: Variant = object
-		for property in properties:
-			if property.ends_with("()"):
-				if children.has_method(property.trim_suffix("()")):
-					children = children.call(property.trim_suffix("()"))
-			elif property in children:
-				children = children.get(property)
-		
-		if typeof(children) == TYPE_ARRAY:
-			var _context := context
-			_context.objects = children
-			var result: Variant = find_object(_context)
-			if result:
-				return result
+		var child_objects: Array[Object] = []
+		child_objects.assign(children)
+		var result: Object = find_object(FindObjectContext.new(child_objects, context.condition, context.object_children))
+		if result:
+			return result
 	
 	return null
 
@@ -237,21 +216,12 @@ static func find_objects(context: FindObjectContext) -> Array[Object]:
 		if context.condition.call(object):
 			results.append(object)
 		
-		if context.object_children.is_empty(): continue
+		var children: Array = context.get_children(object)
+		if children.is_empty(): continue
 		
-		var properties := context.object_children.split(".", !StringLib.ALLOW_EMPTY)
-		var children: Variant = object
-		for property in properties:
-			if property.ends_with("()"):
-				if children.has_method(property.trim_suffix("()")):
-					children = children.call(property.trim_suffix("()"))
-			elif property in children:
-				children = children.get(property)
-		
-		if typeof(children) == TYPE_ARRAY:
-			var _context := context
-			_context.objects = children
-			results.append_array(find_objects(_context))
+		var child_objects: Array[Object] = []
+		child_objects.assign(children)
+		results.append_array(find_objects(FindObjectContext.new(child_objects, context.condition, context.object_children)))
 	
 	return results
 
@@ -395,6 +365,30 @@ class FindObjectContext:
 		objects = p_objects
 		condition = p_condition
 		object_children = p_object_children
+	
+	
+	## Returns the children of [param object] resolved via [member object_children].
+	func get_children(object: Object) -> Array:
+		if object_children.is_empty() or !object:
+			return []
+		
+		var properties := object_children.split(".", !StringLib.ALLOW_EMPTY)
+		var current: Variant = object
+		for property: String in properties:
+			if typeof(current) != TYPE_OBJECT or !is_instance_valid(current):
+				return []
+			if property.ends_with("()"):
+				var method_name := property.trim_suffix("()")
+				if current.has_method(method_name):
+					current = current.call(method_name)
+				else:
+					return []
+			elif property in current:
+				current = current.get(property)
+			else:
+				return []
+		
+		return current if typeof(current) == TYPE_ARRAY else []
 
 ## Context for [method ArrayLib.sync_nodes].
 class SyncContext:

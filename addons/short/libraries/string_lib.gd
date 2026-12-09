@@ -81,7 +81,7 @@ static func get_referenced_classes(source: String) -> Dictionary[StringName, int
 	var classes: Dictionary[StringName, int] = {}
 	var stripped := ""
 	for line in source.split("\n"):
-		stripped += strip_strings(strip_comment(line)).strip_edges()
+		stripped += strip_strings(strip_comment(line)).strip_edges() + " "
 	# NOTE: A PascalCase word boundary regex.
 	var regex := RegEx.create_from_string("\\b[A-Z]\\w*\\b")
 	for regex_match in regex.search_all(stripped):
@@ -142,16 +142,9 @@ static func get_lines_in_file(path: String, allow_empty := true) -> int:
 ## Returns the line number corresponding to a character offset in a string.
 ##[br][br]The "\n" character is considered to be on the same line.
 static func get_line_at_offset(string: String, offset: int) -> int:
-	# NOTE: The + 1 comes from converting offset from an index starting at 0, to a length starting at 1.
-	offset = mini(len(string) - 1, offset) + 1
-	var lines := string.split("\n")
-	var line_num := 1
-	for line in lines:
-		# NOTE: The + 1 comes from String.split stripping the delimiter.
-		offset -= len(line) + 1
-		if offset <= 0: return line_num
-		line_num += 1
-	return line_num
+	if offset <= 0 or string.length() <= 1:
+		return 1
+	return string.count("\n", 0, mini(string.length() - 1, offset)) + 1
 
 ## Returns the function name found in this [param line].
 static func get_function_name(line: String) -> String:
@@ -175,12 +168,18 @@ static func get_function_names(source: String) -> PackedStringArray:
 	#region is_
 ## Returns [code]true[/code] if the given string is affirmative. Can customize what is considered affirmative with [param keywords].
 ##[br][br][b]Note:[/b] An affirmative string is [code]"yes", "y", "true", "1"[/code].
-static func is_affirmative(string: String, keywords: Array[String] = ["yes", "y", "true", "1"]) -> bool:
+static func is_affirmative(string: String, case_sensitive := false, keywords: Array[String] = ["yes", "y", "true", "1"]) -> bool:
+	if !case_sensitive:
+		string = string.to_lower()
+		return keywords.any(func(keyword: String) -> bool: return keyword.to_lower() == string)
 	return keywords.has(string)
 
 ## Returns [code]true[/code] if the given string is negative. Can customize what is considered negative with [param keywords].
 ##[br][br][b]Note:[/b] A negative string is [code]"no", "n", "false", "0"[/code].
-static func is_negative(string: String, keywords: Array[String] = ["no", "n", "false", "0"]) -> bool:
+static func is_negative(string: String, case_sensitive := false, keywords: Array[String] = ["no", "n", "false", "0"]) -> bool:
+	if !case_sensitive:
+		string = string.to_lower()
+		return keywords.any(func(keyword: String) -> bool: return keyword.to_lower() == string)
 	return keywords.has(string)
 
 ## Returns [code]true[/code] if the given string is a number in binary.
@@ -209,10 +208,13 @@ static func is_letter(character: String) -> bool:
 ## Returns [code]true[/code] if the given line is a GDScript function definition. Ignores comments and strings.
 static func is_func_definition(line: String) -> bool:
 	var tokens := strip_strings(strip_comment(line.strip_edges())).split(" ", !ALLOW_EMPTY)
-	if (tokens.has("func")
-	or (tokens.has("static") and tokens.has("func"))
-	or (tokens.has("@abstract") and tokens.has("func"))): return true
-	return false
+	var func_idx := tokens.find("func")
+	if func_idx == -1:
+		return false
+	for i in func_idx:
+		if tokens[i] != "static" and tokens[i] != "@abstract":
+			return false
+	return true
 
 ## Returns [code]true[/code] if the line is a GDScript variable definition.
 static func is_var_definition(line: String) -> bool:

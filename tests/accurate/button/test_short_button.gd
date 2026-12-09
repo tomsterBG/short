@@ -27,8 +27,19 @@ func test_initial_values():
 
 func test__get_tooltip():
 	assert_eq(button._get_tooltip(Vector2.ZERO), button.tooltip_text, "Disabled by default.")
+	button.tooltip_enabled = true
+	assert_eq(button._get_tooltip(Vector2.ZERO), "pressed: false")
+	button.toggle_mode = true
+	button.button_pressed = true
+	assert_eq(button._get_tooltip(Vector2.ZERO), "pressed: true")
 
 func test__pressed():
 	button._pressed()
 	assert_false(button.button_pressed, "Button stays unpressed.")
+	
+	button.animation_enabled = true
+	button._pressed()
+	button.toggle_mode = true
+	button._pressed()
+	pass_test("Null AnimationBindings do not crash when animation_enabled is true.")
 #endregion tests

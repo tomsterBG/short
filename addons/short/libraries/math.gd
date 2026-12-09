@@ -9,7 +9,6 @@
 # SOURCES:
 # - https://www.omnicalculator.com
 # TODO:
-# - SQRT_2 = sqrt(2)
 # - geometry
 # 	- cone_surface(radius, height)
 # 	- cone_volume(radius, height)
@@ -24,6 +23,8 @@
 # - add_matrix(matrix_a, matrix_b)
 # - multiply_matrix(matrix_a, matrix_b)
 # - Instead of get_shape_something, we can make classes of each shape and they can have methods such as Square.perimeter() and Triangle.area().
+# BAD IDEAS:
+# - SQRT_2 = sqrt(2)
 
 ## @experimental: This class could change.
 ## Work with math.
@@ -53,31 +54,35 @@ static func remap_clamped(value: float, istart: float, istop: float, ostart: flo
 	return remap(clampf(value, istart, istop), istart, istop, ostart, ostop)
 
 ## Returns the fibonacci of [param n].
-##[br][br][b]Note:[/b] Recursive and expensive. Intended to be implemented with cache, similar to the dynamic programming pattern.
 static func fibonacci(n: int) -> int:
-	if n == 0: return 0
-	elif n == 1: return 1
-	elif n == 2: return 1
-	return fibonacci(n - 2) + fibonacci(n - 1)
+	assert(n >= 0, "Fibonacci requires non-negative n.")
+	var a: int = 0
+	var b: int = 1
+	for i in n:
+		var next: int = a + b
+		a = b
+		b = next
+	return a
 
 ## Returns the factorial of [param n].
-##[br][br][b]Note:[/b] Recursive and expensive. Intended to be implemented with cache, similar to the dynamic programming pattern.
 static func factorial(n: int) -> int:
-	if n == 0: return 1
-	elif n == 1: return 1
-	elif n == 2: return 2
-	return n * factorial(n - 1)
+	assert(n >= 0, "Factorial requires non-negative n.")
+	var result: int = 1
+	for i in range(2, n + 1):
+		result *= i
+	return result
 
 ## Returns the pascal triangle value at the [param y]th row and [param x]th column. The position of [code]0, 0[/code] is [code]1[/code] at the tip of the triangle. Each row's beginning starts at [param x] [code]0[/code].
-##[br][br][b]Note:[/b] Recursive and expensive. Intended to be implemented with cache, similar to the dynamic programming pattern.
 ##[br][br][b]Note:[/b] Useful for knowing the ways in which you can achieve a sequence of yes/no outcomes.
 static func pascal_triangle(x: int, y: int) -> int:
 	assert(x >= 0, "There are no numbers to the left of x == 0.")
 	assert(x <= y, "There are no numbers to the right of x == y.")
 	assert(y >= 0, "There are no numbers above y == 0.")
-	if x == 0: return 1 # left border of 1s
-	elif x == y: return 1 # right border of 1s
-	return pascal_triangle(x - 1, y - 1) + pascal_triangle(x, y - 1)
+	var k: int = mini(x, y - x)
+	var result: int = 1
+	for i in k:
+		result = int((result * (y - i)) / float(i + 1))
+	return result
 
 	#region geometry
 ## Returns the surface of a sphere.
@@ -97,6 +102,7 @@ static func triangle_area_from_three_sides(a: float, b: float, c: float) -> floa
 static func distance_to_segment_2d(point: Vector2, s1: Vector2, s2: Vector2) -> float:
 	return point.distance_to(Geometry2D.get_closest_point_to_segment(point, s1, s2))
 
+## Returns [code]true[/code] if a circle at [param point] with [param radius] intersects the 2D line segment from [param s1] to [param s2].
 static func segment_intersects_circle(point: Vector2, radius: float, s1: Vector2, s2: Vector2) -> bool:
 	return point.distance_to(Geometry2D.get_closest_point_to_segment(point, s1, s2)) < radius
 

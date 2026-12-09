@@ -13,8 +13,8 @@ class_name ShortCamera2D extends Camera2D
 ## Enables moving the camera via input actions.
 @export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_on: bool = false: set = set_move_on
 
-## Movement speed in [code]pixels/second[/code] at zoom 1.0.
-@export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var move_speed: float = 600.0
+## Movement speed in [code]pixels/second[/code] at zoom 1.0. Can't be negative.
+@export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var move_speed: float = 600.0: set = set_move_speed
 
 ## If [code]true[/code], movement directions rotate to match the camera view rotation.
 @export var move_in_view_space: bool = true
@@ -113,6 +113,9 @@ class_name ShortCamera2D extends Camera2D
 func set_move_on(value: bool) -> void:
 	move_on = value
 	if Engine.is_editor_hint(): update_configuration_warnings()
+
+func set_move_speed(value: float) -> void:
+	move_speed = maxf(value, 0.0)
 
 func set_move_left(value: StringName) -> void:
 	move_left = value
@@ -232,11 +235,11 @@ func get_rotate_direction() -> float:
 
 #region methods
 ## Zooms in by [member zoom_factor].
-func do_zoom_in(should_zoom_to_mouse: bool) -> void:
+func do_zoom_in(should_zoom_to_mouse := zoom_to_mouse) -> void:
 	_apply_zoom(zoom_factor, should_zoom_to_mouse)
 
 ## Zooms out by [member zoom_factor].
-func do_zoom_out(should_zoom_to_mouse: bool) -> void:
+func do_zoom_out(should_zoom_to_mouse := zoom_to_mouse) -> void:
 	_apply_zoom(1.0 / zoom_factor, should_zoom_to_mouse)
 #endregion methods
 
