@@ -27,6 +27,8 @@ Some functions just can't work well without enough parameters.
 For example:
 `PolyLib.arc`.
 
+However, when there are too many parameters, it is better to have a context object, as not all the parameters are always necessary.
+
 # Performance
 
 But will abstraction cause issues with performance?
