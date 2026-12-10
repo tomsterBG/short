@@ -26,7 +26,7 @@ func test_initial_values():
 	assert_true(camera.zoom_to_mouse)
 	assert_eq(camera.zoom_offset, Vector2.ZERO)
 	assert_false(camera.rotate_on)
-	assert_true(camera.shake_enabled)
+	assert_true(camera.shake_on)
 	assert_false(camera.is_shaking())
 
 func test_set_move_speed():
@@ -92,7 +92,7 @@ func test_shake():
 	
 	camera.shake(10.0, 0.5)
 	camera.simulate_shake(0.1)
-	camera.shake_enabled = false
+	camera.shake_on = false
 	assert_false(camera.is_shaking())
 	assert_almost_eq(camera.offset.x, 50.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(camera.offset.y, -20.0, GConst.ERROR_INTERVAL)
