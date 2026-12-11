@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" uid="uid://duxblir3vu8x7" path="res://addons/gut/gui/NormalGui.tscn" id="2_j6ywb"]
 [ext_resource type="PackedScene" uid="uid://cnqqdfsn80ise" path="res://addons/gut/gui/MinGui.tscn" id="3_3glw1"]
 
-[node name="GutScene" type="Node2D"]
+[node name="GutScene" type="Node2D" unique_id=307419275]
 script = ExtResource("1_b4m8y")
 
-[node name="Normal" parent="." instance=ExtResource("2_j6ywb")]
+[node name="Normal" parent="." unique_id=1063660495 instance=ExtResource("2_j6ywb")]
 
-[node name="Compact" parent="." instance=ExtResource("3_3glw1")]
+[node name="Compact" parent="." unique_id=1208241484 instance=ExtResource("3_3glw1")]
 offset_left = 5.0
 offset_top = 273.0
 offset_right = 265.0
