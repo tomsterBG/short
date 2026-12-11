@@ -7,6 +7,11 @@
 
 
 #region setters
+## Sets the decibel volume of audio bus [param bus_name].
+static func set_bus_volume_db(bus_name: StringName, volume_db: float) -> void:
+	assert(has_bus(bus_name), "Audio bus '%s' does not exist." % bus_name)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus_name), volume_db)
+
 ## Sets the linear volume of audio bus [param bus_name] (clamped [code]>= 0.0[/code]).
 static func set_bus_volume_linear(bus_name: StringName, volume_linear: float) -> void:
 	assert(has_bus(bus_name), "Audio bus '%s' does not exist." % bus_name)
