@@ -17,9 +17,9 @@
 ## Health for anything that can live and die.
 ##
 ## Widely applicable for most health stuff. See also [HealthRegen].
-##[br][br][b]Note:[/b] Can have a shield, and that shield can have its own shield!
-##[br][br][b]Note:[/b] This overrides [method Node._get_configuration_warnings]. Use [code]super()[/code] if you want to extend the same method.
-##[br][br][b]Note:[/b] This assumes that the [Convert] class exists.
+##[br][br][note]Can have a shield, and that shield can have its own shield![/note]
+##[br][br][note]This overrides [method Node._get_configuration_warnings]. Use [code]super()[/code] if you want to extend the same method.[/note]
+##[br][br][note]This assumes that the [Convert] class exists.[/note]
 
 @tool
 @icon("health.svg")
@@ -45,10 +45,10 @@ signal health_reached_max()
 ## Controls the order in which resistances are applied. 
 enum ResistanceOrder {
 	## First reduce damage by [member resistance_percent], then by [member resistance_flat].
-	##[br][br][b]Note:[/b] This resists more damage if [member resistance_percent] is not [code]0[/code].
+	##[br][br][note]This resists more damage if [member resistance_percent] is not [code]0[/code].[/note]
 	PERCENT_FLAT,
 	## First reduce damage by [member resistance_flat], then by [member resistance_percent].
-	##[br][br][b]Note:[/b] This resists less damage if [member resistance_percent] is not [code]0[/code].
+	##[br][br][note]This resists less damage if [member resistance_percent] is not [code]0[/code].[/note]
 	FLAT_PERCENT,
 }
 #endregion enums
@@ -97,7 +97,7 @@ const RECURSIVE = true
 @export_group("Shield", "shield_")
 
 ## Optional. If there's a shield, [member shield_absorb_ratio] of incoming [method damage] first goes through it. Useful for games with shields that guard your [member health]. See [method make_shield].
-##[br][br][b]Note:[/b] The shield can have its own shield! ([code]caution[/code]: don't make circular dependencies)
+##[br][br][note]The shield can have its own shield![/note] ([warning]don't make circular dependencies[/warning])
 @export var shield: Health: set = set_shield
 
 ## Proportion of incoming [method damage] routed through [member shield] (from [code]0.0[/code] to [code]1.0[/code]). Remaining damage goes directly to this [Health].
@@ -243,8 +243,8 @@ func revive(set_health_max := false, recursive := false) -> void:
 		shield.revive(set_health_max, recursive)
 
 ## Returns [code]true[/code] if you managed to make cyclic [member shield] dependencies.
-##[br][br][b]Note:[/b] The scene tree will show a warning.
-##[br][br][b]Note:[/b] [member shield] will revert itself if this returns [code]true[/code], but you never know.
+##[br][br][note]The scene tree will show a warning.[/note]
+##[br][br][note][member shield] will revert itself if this returns [code]true[/code], but you never know.[/note]
 func are_shields_cyclic() -> bool:
 	var shields := [self]
 	var current_shield := shield

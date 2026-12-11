@@ -5,7 +5,7 @@
 ##
 ## Supports both top-down ([constant CharacterBody2D.MOTION_MODE_FLOATING]) and platformer ([constant CharacterBody2D.MOTION_MODE_GROUNDED]) movement, optional acceleration, speed modifiers, gravity, and jumping.
 ##[br]Each feature is toggleable in the inspector and in code.
-##[br][br][b]Note:[/b] This assumes that the [Physics] class exists.
+##[br][br][note]This assumes that the [Physics] class exists.[/note]
 
 @tool
 class_name ShortCharacter2D extends CharacterBody2D

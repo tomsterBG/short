@@ -29,7 +29,7 @@
 ## Anti-lock braking system (ABS).
 ##
 ## Applicable to any vehicle. See also [url=https://en.wikipedia.org/wiki/Anti-lock_braking_system]Anti-lock braking system[/url] and [VehicleLib].
-##[br][br][b]Note:[/b] Can't be called ABS because that confuses it with [method @GlobalScope.abs].
+##[br][br][note]Can't be called ABS because that confuses it with [method @GlobalScope.abs].[/note]
 
 @tool
 class_name AntilockBraking extends Node
@@ -50,8 +50,8 @@ enum ABSCycle {
 @export_group("ABS")
 
 ## Target slip ratio. See [method VehicleLib.wheel_slip_ratiof] for more info on slip ratio.
-##[br][br][b]Note:[/b] Tarmac usually has best wheel grip at [code]-0.12[/code] slip. Gravel at [code]-1.0[/code].
-##[br][br][b]Note:[/b] To simulate modern ABS surface modes, you may want to change this value to the best slip ratio for each surface.
+##[br][br][note]Tarmac usually has best wheel grip at [code]-0.12[/code] slip. Gravel at [code]-1.0[/code].[/note]
+##[br][br][note]To simulate modern ABS surface modes, you may want to change this value to the best slip ratio for each surface.[/note]
 @export_range(-1.0, 0.0, 0.001) var target_slip := -0.12: set = set_target_slip
 
 ## How often the ABS tries to adjust in [code]cycles per second (cps, or Hz)[/code]. Older systems have less cycles, like [code]2-8[/code] while modern systems have more cycles, like [code]15[/code], some even claim to go up to [code]100[/code].

@@ -1,6 +1,6 @@
 ## A procedurally generated rounded rectangle.
 ##
-##[br][br][b]Note:[/b] This assumes that the [PolyLib] class exists.
+##[br][br][note]This assumes that the [PolyLib] class exists.[/note]
 
 @tool
 class_name RoundedRectPoly2D extends ProceduralPoly2D

@@ -8,7 +8,7 @@
 ## @experimental: This class could change.
 ## Data that defines a binding between two [Node] properties.
 ##
-##[br][br][b]Note:[/b] This assumes that the [Helper] class exists.
+##[br][br][note]This assumes that the [Helper] class exists.[/note]
 
 class_name PropertyBinding extends Resource
 

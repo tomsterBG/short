@@ -5,7 +5,7 @@
 ## A button that deletes a [Node].
 ##
 ## When the button is pressed, the [member delete_node] will be deleted.
-##[br][br][b]Note:[/b] This overrides [method Node._get_configuration_warnings] and [method BaseButton._pressed]. Use [code]super()[/code] if you want to extend the same methods.
+##[br][br][note]This overrides [method Node._get_configuration_warnings] and [method BaseButton._pressed]. Use [code]super()[/code] if you want to extend the same methods.[/note]
 
 @tool
 class_name DeleteButton extends Button

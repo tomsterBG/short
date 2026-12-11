@@ -9,8 +9,8 @@
 ## @experimental: This class could change.
 ## Regeneration for [Health].
 ##
-##[br][br][b]Note:[/b] This overrides [method Node._process] and [method Node._get_configuration_warnings]. Use [code]super()[/code] if you want to extend the same methods.
-##[br][br][b]Note:[/b] This assumes that the [Health] and [SignalLib] classes exist.
+##[br][br][note]This overrides [method Node._process] and [method Node._get_configuration_warnings]. Use [code]super()[/code] if you want to extend the same methods.[/note]
+##[br][br][note]This assumes that the [Health] and [SignalLib] classes exist.[/note]
 
 @tool
 @icon("health.svg")

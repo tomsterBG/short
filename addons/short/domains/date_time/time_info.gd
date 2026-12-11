@@ -8,7 +8,7 @@
 ## @experimental: This class could change.
 ## Some time that can be passed as function argument and returned as function result.
 ##
-##[br][br][b]Note:[/b] It is recommended to use this for functions that require time data. If you want to save this data, use [TimestampData].
+##[br][br][note]It is recommended to use this for functions that require time data. If you want to save this data, use [TimestampData].[/note]
 
 class_name TimeInfo extends RefCounted
 

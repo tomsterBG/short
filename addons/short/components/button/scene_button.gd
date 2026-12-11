@@ -5,8 +5,7 @@
 ## A button that changes the current scene.
 ##
 ## When the button is pressed, the [member scene] will be loaded.
-##[br][br][b]Note:[/b] This overrides [method Node._enter_tree], [method Node._exit_tree], [method Node._get_configuration_warnings], [method Object._validate_property], and [method BaseButton._pressed]. Use [code]super()[/code] if you want to extend the same methods.
-##[br][br][b]Note:[/b] This assumes that the [AudioLib] and [SignalLib] classes exist.
+##[br][br][note]This overrides [method Node._get_configuration_warnings], and [method BaseButton._pressed]. Use [code]super()[/code] if you want to extend the same methods.[/note]
 
 @tool
 class_name SceneButton extends Button

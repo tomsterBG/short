@@ -30,7 +30,7 @@
 ## Work with strings.
 ##
 ## Available in all scripts without any setup.
-##[br][br][b]Note:[/b] For conversion from binary or hex use [method String.bin_to_int] or [method String.hex_to_int].
+##[br][br][note]For conversion from binary or hex use [method String.bin_to_int] or [method String.hex_to_int].[/note]
 
 @abstract class_name StringLib extends Object
 
@@ -167,7 +167,7 @@ static func get_function_names(source: String) -> PackedStringArray:
 #region methods
 	#region is_
 ## Returns [code]true[/code] if the given string is affirmative. Can customize what is considered affirmative with [param keywords].
-##[br][br][b]Note:[/b] An affirmative string is [code]"yes", "y", "true", "1"[/code].
+##[br][br][note]An affirmative string is [code]"yes", "y", "true", "1"[/code].[/note]
 static func is_affirmative(string: String, case_sensitive := false, keywords: Array[String] = ["yes", "y", "true", "1"]) -> bool:
 	if !case_sensitive:
 		string = string.to_lower()
@@ -175,7 +175,7 @@ static func is_affirmative(string: String, case_sensitive := false, keywords: Ar
 	return keywords.has(string)
 
 ## Returns [code]true[/code] if the given string is negative. Can customize what is considered negative with [param keywords].
-##[br][br][b]Note:[/b] A negative string is [code]"no", "n", "false", "0"[/code].
+##[br][br][note]A negative string is [code]"no", "n", "false", "0"[/code].[/note]
 static func is_negative(string: String, case_sensitive := false, keywords: Array[String] = ["no", "n", "false", "0"]) -> bool:
 	if !case_sensitive:
 		string = string.to_lower()

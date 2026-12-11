@@ -105,7 +105,7 @@ static func group_by_property(objects: Array[Object], property: StringName) -> D
 
 # TODO: Add settings to flip which is key and value.
 ## Returns a dictionary where keys are the values of [param property], and values are the items themselves.
-##[br][br][b]Note:[/b] If multiple items share the same property value, the last one wins.
+##[br][br][note]If multiple items share the same property value, the last one wins.[/note]
 static func index_by_property(objects: Array[Object], property: StringName) -> Dictionary:
 	var result := {}
 	
@@ -126,8 +126,8 @@ static func cleanup(array: Array) -> Array:
 	)
 
 ## Returns a new flat array containing elements from nested arrays up to the specified [param depth].
-##[br][br][b]Note:[/b] A [param depth] of [code]1[/code] flattens exactly one level of nesting.
-##[br][br]Example with depth 1: [code][1, [2, [3]]][/code] becomes [code][1, 2, [3]][/code].
+##[br][br][note]A [param depth] of [code]1[/code] flattens exactly one level of nesting.
+##[br][br]Example with depth 1: [code][1, [2, [3]]][/code] becomes [code][1, 2, [3]][/code].[/note]
 static func flatten(array: Array, depth := 999) -> Array:
 	var result: Array = []
 	
@@ -173,7 +173,7 @@ static func exclude(array_a: Array, array_b: Array, mode := ExcludeMode.STANDARD
 	return result
 
 ## Returns an array combining both arrays, except duplicates.
-##[br][br][b]Note:[/b] Use [method Array.append_array] if you just want to merge two arrays.
+##[br][br][note]Use [method Array.append_array] if you just want to merge two arrays.[/note]
 static func merge(array_a: Array, array_b: Array) -> Array:
 	var result: Array = array_a.duplicate()
 	
@@ -184,7 +184,7 @@ static func merge(array_a: Array, array_b: Array) -> Array:
 	return result
 
 ## Returns [code]true[/code] if every element in [param small_array] exists in [param large_array].
-##[br][br][b]Note:[/b] Use [method Array.all] for similar uses.
+##[br][br][note]Use [method Array.all] for similar uses.[/note]
 static func contains_all(large_array: Array, small_array: Array) -> bool:
 	return small_array.all(
 		func(item: Variant) -> bool:
@@ -247,8 +247,8 @@ static func average_property(objects: Array[Object], property: StringName) -> fl
 
 ## Picks a random element from [param weighted_array] according to its [member WeightedValue.weight].
 ##[br]You can set [param random_number] to a value between [code]0.0[/code] and [method get_total_weight] (inclusive) to control the outcome, where [code]0.0[/code] represents the first element in [param weighted_array] and [method get_total_weight] represents the last, and any value in-between corresponds to the weights of each element. This is useful for getting deterministic results.
-##[br][br][b]Note:[/b] See also [method Array.pick_random] when you don't need weights.
-##[br][br][b]Note:[/b] Useful for music playlists, loot drops, procedural generation and more.
+##[br][br][note]See also [method Array.pick_random] when you don't need weights.[/note]
+##[br][br][note]Useful for music playlists, loot drops, procedural generation and more.[/note]
 static func pick_random(weighted_array: Array[WeightedValue], random_number := randf_range(0.0, get_total_weight(weighted_array))) -> WeightedValue:
 	assert(random_number >= 0.0 and random_number <= get_total_weight(weighted_array), "Random number must be between 0 and total_weight (inclusive).")
 	var current_weight := 0.0
@@ -273,7 +273,7 @@ static func move(array: Array, from_index: int, to_index: int) -> void:
 	array.insert(to_index, item)
 
 ## Swaps the positions of two items at the given indices.
-##[br][br][b]Note:[/b] Does nothing if [param index_a] or [param index_b] is invalid.
+##[br][br][note]Does nothing if [param index_a] or [param index_b] is invalid.[/note]
 static func swap(array: Array, index_a: int, index_b: int) -> void:
 	var size := array.size()
 	if index_a < 0 or index_a >= size or index_b < 0 or index_b >= size:
@@ -301,8 +301,8 @@ static func diff(old_array: Array, new_array: Array) -> DiffResult:
 	return result
 
 ## Synchronizes children nodes of [member ArrayLib.SyncContext.parent_node] to match the state of [member ArrayLib.SyncContext.data_array].
-##[br][br][b]Note:[/b] [member ArrayLib.SyncContext.factory] must be a [Callable] that takes a data item and returns a new [Node].
-##[br][br][b]Note:[/b] This method uses metadata [member ArrayLib.SyncContext.metadata_name] to track node ownership.
+##[br][br][note][member ArrayLib.SyncContext.factory] must be a [Callable] that takes a data item and returns a new [Node].[/note]
+##[br][br][note]This method uses metadata [member ArrayLib.SyncContext.metadata_name] to track node ownership.[/note]
 static func sync_nodes(context: SyncContext) -> void:
 	var data_to_node_map: Dictionary = {}
 	

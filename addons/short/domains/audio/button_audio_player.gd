@@ -1,5 +1,5 @@
 ## An [AudioStreamPlayer] that specifically plays sounds for any [BaseButton].
-##[br][br][b]Note:[/b] This assumes that the [SignalLib] class exists.
+##[br][br][note]This assumes that the [SignalLib] class exists.[/note]
 
 @tool
 class_name ButtonAudioPlayer extends AudioStreamPlayer

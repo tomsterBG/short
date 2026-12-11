@@ -5,16 +5,16 @@
 ## @experimental: This class could change.
 ## A Unix timestamp that can be saved to disk, or passed as function argument and returned as function result.
 ##
-##[br][br][b]Note:[/b] Excellent for being saved to disk and for doing date math.
-##[br][br][b]Note:[/b] This assumes that the [Convert], [DateInfo] and [TimeInfo] classes exist.
+##[br][br][note]Excellent for being saved to disk and for doing date math.[/note]
+##[br][br][note]This assumes that the [Convert], [DateInfo] and [TimeInfo] classes exist.[/note]
 
 class_name TimestampData extends Resource
 
 
 #region variables
 ## Unix timestamp in UTC.
-##[br][br][b]Note:[/b] It is recommended to always use UTC when storing or comparing timestamps. If you use local time, there's a problem. Imagine the user changes their timezone intentionally or by travelling somewhere. Now your timestamp is incorrect and you must convert it to the user's new timezone. This gets too complex too quickly.
-##[br]Best practice: Only store timestamps in UTC and convert them to local when you need to show them to the user.
+##[br][br][note]It is recommended to always use UTC when storing or comparing timestamps. If you use local time, there's a problem. Imagine the user changes their timezone intentionally or by travelling somewhere. Now your timestamp is incorrect and you must convert it to the user's new timezone. This gets too complex too quickly.[/note]
+##[br][br][tip]Best practice: Only store timestamps in UTC and convert them to local timezone when you need to show them to the user.[/tip]
 @export var timestamp := 0.0
 #endregion variables
 

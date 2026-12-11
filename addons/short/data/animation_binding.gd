@@ -6,7 +6,7 @@
 ## @experimental: This class could change.
 ## Data that defines a binding to an [AnimationPlayer]'s [Animation].
 ##
-##[br][br][b]Note:[/b] This assumes that the [Helper] class exists.
+##[br][br][note]This assumes that the [Helper] class exists.[/note]
 
 class_name AnimationBinding extends Resource
 

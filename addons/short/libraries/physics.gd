@@ -42,7 +42,7 @@
 ## Work with physics.
 ##
 ## Available in all scripts without any setup.
-##[br][br][b]Note:[/b] This assumes that the [Convert] class exists.
+##[br][br][note]This assumes that the [Convert] class exists.[/note]
 
 @abstract class_name Physics extends Object
 

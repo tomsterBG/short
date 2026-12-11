@@ -6,7 +6,7 @@
 ## Work with date and time.
 ##
 ## Available in all scripts without any setup.
-##[br][br][b]Note:[/b] This assumes that the [DateInfo] class exists.
+##[br][br][note]This assumes that the [DateInfo] class exists.[/note]
 
 @abstract class_name DateTimeLib extends Object
 

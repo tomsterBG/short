@@ -3,7 +3,7 @@
 
 ## An attachment useful for physics joints.
 ##
-##[br][br][b]Note:[/b] Inspired by Roblox attachments. See [url=https://create.roblox.com/docs/reference/engine/classes/Attachment]Roblox Attachment[/url].
+##[br][br][note]Inspired by Roblox attachments. See [url=https://create.roblox.com/docs/reference/engine/classes/Attachment]Roblox Attachment[/url].[/note]
 class_name Attachment3D extends Marker3D
 
 

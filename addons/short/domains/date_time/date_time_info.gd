@@ -7,8 +7,8 @@
 ## @experimental: This class could change.
 ## Some datetime that can be passed as function argument and returned as function result.
 ##
-##[br][br][b]Note:[/b] It is recommended to use this for functions that require datetime data. If you want to save this data, use [TimestampData].
-##[br][br][b]Note:[/b] This assumes that the [DateInfo] and [TimeInfo] classes exist.
+##[br][br][note]It is recommended to use this for functions that require datetime data. If you want to save this data, use [TimestampData].[/note]
+##[br][br][note]This assumes that the [DateInfo] and [TimeInfo] classes exist.[/note]
 
 class_name DateTimeInfo extends RefCounted
 

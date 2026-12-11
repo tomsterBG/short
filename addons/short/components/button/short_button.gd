@@ -5,7 +5,7 @@
 ## @experimental: This class could change.
 ## A [Button] with extra functionality.
 ##
-##[br][br][b]Note:[/b] This assumes that the [AnimationBinding], [ArrayLib] and [PropertyBinding] classes exist.
+##[br][br][note]This assumes that the [AnimationBinding], [ArrayLib] and [PropertyBinding] classes exist.[/note]
 
 @tool
 class_name ShortButton extends Button

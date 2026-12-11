@@ -15,16 +15,16 @@
 ##
 ## Available in all scripts without any setup.
 ##[br][br]Work with the complex math required to implement vehicles.
-##[br][br][b]Note:[/b] It is assumed that 2D forward is [Vector2.RIGHT] and all unrotated objects point that way.
+##[br][br][note]It is assumed that 2D forward is [constant Vector2.RIGHT] and all unrotated objects point that way.[/note]
 
 @abstract class_name VehicleLib extends Object
 
 
 #region methods
 ## Returns wheel slip ratio. This is [code]0.0[/code] when the wheel is not slipping, [code]-1.0[/code] when the wheel is fully locked up and positive when the wheel is spinning faster than [param wheel_linear_velocity]. See [url=https://en.wikipedia.org/wiki/Slip_ratio]Slip ratio[/url].
-##[br][br][b]Note:[/b] You can use [param wheel_linear_velocity] and [code]vehicle_linear_velocity[/code] interchangeably.
-##[br][br][b]Note:[/b] Velocities are usually in [code]meters/second[/code] and distances in [code]meters[/code]. Make sure units match up.
-##[br][br][b]Note:[/b] This method is purely scalar and will not give accurate results when vector directions are important.
+##[br][br][note]You can use [param wheel_linear_velocity] and [code]vehicle_linear_velocity[/code] interchangeably.[/note]
+##[br][br][note]Velocities are usually in [code]meters/second[/code] and distances in [code]meters[/code]. Make sure units match up.[/note]
+##[br][br][note]This method is purely scalar and will not give accurate results when vector directions are important.[/note]
 static func wheel_slip_ratiof(wheel_linear_velocity: float, wheel_angular_velocity: float, effective_wheel_radius: float) -> float:
 	assert(wheel_linear_velocity >= 0.0, "Velocity can't be negative.")
 	assert(wheel_angular_velocity >= 0.0, "Velocity can't be negative.")
@@ -34,8 +34,8 @@ static func wheel_slip_ratiof(wheel_linear_velocity: float, wheel_angular_veloci
 	return (wheel_angular_velocity * effective_wheel_radius) / wheel_linear_velocity - 1.0
 
 ## Returns brake specific fuel consumption. A measure of how much power you make per unit of consumed fuel.
-##[br][br][b]Note:[/b] [param fuel_mass_flow] is in units of mass/time (g/hr, kg/hr, etc.).
-##[br][br][b]Note:[/b] Typically [param fuel_mass_flow] is in g/hr and [param power] is in kW, meaning you get g/kWh.
+##[br][br][note][param fuel_mass_flow] is in units of mass/time (g/hr, kg/hr, etc.).[/note]
+##[br][br][note]Typically [param fuel_mass_flow] is in g/hr and [param power] is in kW, meaning you get g/kWh.[/note]
 static func bsfc(fuel_mass_flow: float, power: float) -> float:
 	return fuel_mass_flow / power
 
@@ -52,7 +52,7 @@ static func icr2_from_steering_point(ackermann_point: Transform2D, steering_poin
 ## Returns an array of Ackermann steering angles (in radians) for the given [param wheel_positions].
 ##[br][br] [param ackermann_point] is the center of the rear axle(s), or the vehicle pivot point. Its x axis is pointing at the vehicle's forward and its y axis is pointing at the vehicle's right.
 ##[br][br] [param radius] is the desired turning radius measured from the [param ackermann_point]. A positive [param radius] turns right, negative turns left.
-##[br][br][b]Note:[/b] [param ackermann_point] and all [param wheel_positions] must have the same origin.
+##[br][br][note][param ackermann_point] and all [param wheel_positions] must have the same origin.[/note]
 static func ackermann2(ackermann_point: Transform2D, wheel_positions: Array[Vector2], radius: float) -> Array[float]:
 	var result: Array[float] = []
 	result.resize(len(wheel_positions))
@@ -70,7 +70,7 @@ static func steering_angle(forward_distance: float, radius: float) -> float:
 ## Returns an array of parallel steering angles (in radians) for the given [param wheel_positions]. Useful for vehicles with more than 1 front steering axle.
 ##[br][br] [param ackermann_point] is the center of the rear axle(s), or the vehicle pivot point. Its x axis is pointing at the vehicle's forward and its y axis is pointing at the vehicle's right.
 ##[br][br] [param radius] is the desired turning radius measured from the [param ackermann_point]. A positive [param radius] turns right, negative turns left.
-##[br][br][b]Note:[/b] [param ackermann_point] and all [param wheel_positions] must have the same origin.
+##[br][br][note][param ackermann_point] and all [param wheel_positions] must have the same origin.[/note]
 static func parallel_steering2(ackermann_point: Transform2D, wheel_positions: Array[Vector2], radius: float) -> Array[float]:
 	var result: Array[float] = []
 	for wheel in wheel_positions:
@@ -81,7 +81,7 @@ static func parallel_steering2(ackermann_point: Transform2D, wheel_positions: Ar
 ##[br][br] [param ackermann_ratio] is the blending ratio. At [code]0.0[/code] the steering is parallel, at [code]1.0[/code] the steering is Ackermann and anything in-between is blended between the two. At [code]-1.0[/code] the steering is Anti-Ackermann and anything in-between is also blended. This method also supports values outside the range of [code][-1, 1][/code], resulting in even more extreme steering geometry while allowing straight wheels while not turning.
 ##[br][br] [param ackermann_point] is the center of the rear axle(s), or the vehicle pivot point. Its x axis is pointing at the vehicle's forward and its y axis is pointing at the vehicle's right.
 ##[br][br] [param radius] is the desired turning radius measured from the [param ackermann_point]. A positive [param radius] turns right, negative turns left.
-##[br][br][b]Note:[/b] [param ackermann_point] and all [param wheel_positions] must have the same origin.
+##[br][br][note][param ackermann_point] and all [param wheel_positions] must have the same origin.[/note]
 static func blended_steering2(ackermann_ratio: float, ackermann_point: Transform2D, wheel_positions: Array[Vector2], radius: float) -> Array[float]:
 	var result: Array[float] = []
 	result.resize(len(wheel_positions))

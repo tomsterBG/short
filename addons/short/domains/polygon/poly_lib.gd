@@ -10,14 +10,14 @@
 ## Work with polygons of 2D and 3D points.
 ##
 ## Available in all scripts without any setup.
-##[br][br][b]Note:[/b] It is assumed that 2D forward is [Vector2.RIGHT] and all unrotated objects point that way.
+##[br][br][note]It is assumed that 2D forward is [Vector2.RIGHT] and all unrotated objects point that way.[/note]
 
 @abstract class_name PolyLib extends Object
 
 
 #region methods
 ## Generates points that represent a circle. The first point is directly to the right by default, [constant Vector2.RIGHT], unless you use [param from_angle] (in radians).
-##[br][br][b]Note:[/b] [param vertices] can't be negative.
+##[br][br][note][param vertices] can't be negative.[/note]
 static func circle(radius: float, vertices := 24, position := Vector2.ZERO, from_angle := 0.0) -> PackedVector2Array:
 	assert(vertices >= 0, "Vertices can't be negative.")
 	var result: PackedVector2Array = []
@@ -26,7 +26,7 @@ static func circle(radius: float, vertices := 24, position := Vector2.ZERO, from
 	return result
 
 ## Generates points that represent a circular arc, starting from [member PolyLib.ArcContext.from_angle] and ending at [member PolyLib.ArcContext.to_angle], where [code]0[/code] represents [constant Vector2.RIGHT] (in radians).
-##[br][br][b]Note:[/b] [member PolyLib.ArcContext.vertices] can't be negative.
+##[br][br][note][member PolyLib.ArcContext.vertices] can't be negative.[/note]
 static func arc(context: ArcContext) -> PackedVector2Array:
 	assert(context.vertices >= 2, "Arc requires 2 or more vertices.")
 	var result: PackedVector2Array = []
@@ -37,7 +37,7 @@ static func arc(context: ArcContext) -> PackedVector2Array:
 	return result
 
 ## Generates points that represent a circular arc with thickness, starting from [member PolyLib.ThickArcContext.from_angle] and ending at [member PolyLib.ThickArcContext.to_angle] on the outer arc and going back on the inner arc. An angle of [code]0[/code] represents [constant Vector2.RIGHT] (in radians).
-##[br][br][b]Note:[/b] [member PolyLib.ThickArcContext.vertices] can't be negative.
+##[br][br][note][member PolyLib.ThickArcContext.vertices] can't be negative.[/note]
 static func thick_arc(context: ThickArcContext) -> PackedVector2Array:
 	assert(context.vertices >= 2, "Arc requires 2 or more vertices.")
 	var result: PackedVector2Array = []
@@ -60,7 +60,7 @@ static func thick_arc(context: ThickArcContext) -> PackedVector2Array:
 	return result
 
 ## Generates points that represent a rounded rectangle.
-##[br][br][b]Note:[/b] [param corner_vertices] can't be negative.
+##[br][br][note][param corner_vertices] can't be negative.[/note]
 static func rounded_rect(size: Vector2, corner_radius: float, corner_vertices := 7, position := Vector2.ZERO) -> PackedVector2Array:
 	var result: PackedVector2Array = []
 	var arc_context := ArcContext.new()
@@ -88,7 +88,7 @@ static func rounded_rect(size: Vector2, corner_radius: float, corner_vertices :=
 	return result
 
 ## Generates points that represent a rounded circle. Useful for lower [param vertices], such as 3, 5 or 6, which give rounded triangle, pentagon and hexagon respectively. Rounding makes the sides bulge out, but preserves the maximum radius of the shape. The first point is directly to the right by default, [constant Vector2.RIGHT], unless you use [param from_angle] (in radians).
-##[br][br][b]Note:[/b] [param vertices] and [param corner_vertices] can't be negative.
+##[br][br][note][param vertices] and [param corner_vertices] can't be negative.[/note]
 static func rounded_circle(radius: float, corner_radius: float, vertices := 6, corner_vertices := 7, position := Vector2.ZERO, from_angle := 0.0) -> PackedVector2Array:
 	var result: PackedVector2Array = []
 	var _circle: PackedVector2Array = circle(radius, vertices, Vector2.ZERO, from_angle)

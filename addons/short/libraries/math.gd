@@ -73,7 +73,7 @@ static func factorial(n: int) -> int:
 	return result
 
 ## Returns the pascal triangle value at the [param y]th row and [param x]th column. The position of [code]0, 0[/code] is [code]1[/code] at the tip of the triangle. Each row's beginning starts at [param x] [code]0[/code].
-##[br][br][b]Note:[/b] Useful for knowing the ways in which you can achieve a sequence of yes/no outcomes.
+##[br][br][note]Useful for knowing the ways in which you can achieve a sequence of yes/no outcomes.[/note]
 static func pascal_triangle(x: int, y: int) -> int:
 	assert(x >= 0, "There are no numbers to the left of x == 0.")
 	assert(x <= y, "There are no numbers to the right of x == y.")

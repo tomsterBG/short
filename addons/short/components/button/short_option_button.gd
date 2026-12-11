@@ -5,7 +5,7 @@
 ## @experimental: This class could change.
 ## An [OptionButton] with extra functionality.
 ##
-##[br][br][b]Note:[/b] This assumes that the [ArrayLib], [PropertyBinding] and [SignalLib] classes exist.
+##[br][br][note]This assumes that the [ArrayLib], [PropertyBinding] and [SignalLib] classes exist.[/note]
 
 @tool
 class_name ShortOptionButton extends OptionButton

@@ -8,7 +8,7 @@
 
 #region constants
 ## A scene containing an untouched [AudioStreamPlayer].
-##[br][br][b]Note:[/b] Useful for [member AudioLib.PlayContext.scene] default.
+##[br][br][note]Useful for [member AudioLib.PlayContext.scene] default.[/note]
 const AUDIO_STREAM_PLAYER_SCENE: PackedScene = preload("uid://ba8ngs2g857pm")
 #endregion constants
 
@@ -72,7 +72,7 @@ static func play(parent: Node, context: PlayContext) -> void:
 	player.play(context.from_position)
 
 ## Plays a stream that persists through scene changes by attaching to [member SceneTree.root]. See [AudioLib.PlayContext].
-##[br][br][b]Note:[/b] Useful for sounds triggered right before the scene will change.
+##[br][br][note]Useful for sounds triggered right before the scene will change.[/note]
 static func play_persistent(context: PlayContext) -> void:
 	play((Engine.get_main_loop() as SceneTree).root, context)
 #endregion methods

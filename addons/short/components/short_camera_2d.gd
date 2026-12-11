@@ -91,7 +91,7 @@ class_name ShortCamera2D extends Camera2D
 @export var zoom_property: StringName = &"zoom": set = set_zoom_property
 
 ## Reversible runtime/animation additive offset applied to [member zoom_property] without altering base zoom. Not stored in saved scenes.
-##[br][br][b]Note:[/b] Useful for audio-reactive zoom, sine pulses, or temporary zoom effects.
+##[br][br][note]Useful for audio-reactive zoom, sine pulses, or temporary zoom effects.[/note]
 @export var zoom_offset: Vector2 = Vector2.ZERO: set = set_zoom_offset
 
 @export_subgroup("Zoom Limits", "zoom_")
