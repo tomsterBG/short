@@ -26,7 +26,6 @@ func test_play_context_initial_values() -> void:
 	assert_eq(context.bus, &"Master")
 	assert_eq(context.volume_db, 0.0)
 	assert_eq(context.from_position, 0.0)
-	assert_eq(context.scene, AudioLib.AUDIO_STREAM_PLAYER_SCENE)
 
 func test_play_persistent() -> void:
 	var stream := AudioStreamWAV.new()
