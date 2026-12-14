@@ -49,8 +49,9 @@ func test_play() -> void:
 	add_child_autofree(parent)
 	var stream := AudioStreamWAV.new()
 	var context := AudioLib.PlayContext.new(stream, -3.0, 0.1)
+	context.parent = parent
 	
-	AudioLib.play(parent, context)
+	AudioLib.play(context)
 	assert_eq(parent.get_child_count(), 1)
 	
 	var player := parent.get_child(0) as AudioStreamPlayer
