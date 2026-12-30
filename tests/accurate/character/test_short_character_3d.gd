@@ -363,7 +363,7 @@ func test_get_move_direction() -> void:
 	Input.action_release(&"walk_up")
 	Input.action_release(&"walk_down")
 	
-	# Vertical actions in floating mode.
+	# Vertical actions & rotated move_basis_node in floating mode.
 	character.move_forward = &""
 	character.move_back = &""
 	character.move_up = &"walk_up"
@@ -375,8 +375,25 @@ func test_get_move_direction() -> void:
 	Input.action_release(&"walk_up")
 	Input.action_release(&"walk_right")
 	
+	var basis_ref := Node3D.new()
+	add_child_autofree(basis_ref)
+	basis_ref.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+	character.move_basis_node = basis_ref
+	character.move_up = &""
+	character.move_down = &""
+	character.move_forward = &"walk_up"
+	character.move_back = &"walk_down"
+	Input.action_press(&"walk_up")
+	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.DOWN)
+	Input.action_release(&"walk_up")
+	character.move_basis_node = null
+	
 	# Grounded mode ignores move_up/down and transforms by character yaw.
 	character.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	character.move_forward = &""
+	character.move_back = &""
+	character.move_up = &"walk_up"
+	character.move_down = &"walk_down"
 	Input.action_press(&"walk_up")
 	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.ZERO)
 	Input.action_release(&"walk_up")
@@ -389,12 +406,14 @@ func test_get_move_direction() -> void:
 	Input.action_press(&"walk_up")
 	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.RIGHT)
 	
-	# move_basis_node overrides character orientation when set.
-	var basis_ref := Node3D.new()
-	add_child_autofree(basis_ref)
-	basis_ref.rotate_y(PI)
+	# move_basis_node overrides orientation, including -45 deg and -90 deg camera pitch.
+	basis_ref.rotation = Vector3(0.0, PI, 0.0)
 	character.move_basis_node = basis_ref
 	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.BACK)
+	basis_ref.rotation = Vector3(-PI / 4.0, 0.0, 0.0)
+	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.FORWARD)
+	basis_ref.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.FORWARD)
 	character.move_basis_node = null
 	character.rotation = Vector3.ZERO
 	
@@ -408,6 +427,20 @@ func test_get_move_direction() -> void:
 	Input.action_release(&"walk_down")
 	character.climb_on = false
 	character.is_climbing = false
+	
+	# Custom up_direction (wall-running + climbing along custom up).
+	character.up_direction = Vector3.RIGHT
+	Input.action_press(&"walk_right")
+	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.DOWN)
+	Input.action_release(&"walk_right")
+	character.climb_on = true
+	character.is_climbing = true
+	Input.action_press(&"walk_up")
+	_assert_vec3_almost_eq(character.get_move_direction(), Vector3.RIGHT)
+	Input.action_release(&"walk_up")
+	character.climb_on = false
+	character.is_climbing = false
+	character.up_direction = Vector3.UP
 	
 	# input_on = false zeroes input.
 	Input.action_press(&"walk_up")
@@ -449,6 +482,16 @@ func test_get_move_speed_multi() -> void:
 	character.climb_speed_multi = 0.75
 	character.is_climbing = true
 	assert_almost_eq(character.get_move_speed_multi(), 0.75, GConst.ERROR_INTERVAL)
+	
+	# input_on = false ignores speed modifier actions while keeping crouch/climb multipliers.
+	character.input_on = false
+	Input.action_press(&"walk_up")
+	assert_almost_eq(character.get_move_speed_multi(), 0.75, GConst.ERROR_INTERVAL)
+	character.crouch_on = true
+	character.is_crouching = true
+	assert_almost_eq(character.get_move_speed_multi(), 0.375, GConst.ERROR_INTERVAL)
+	character.input_on = true
+	Input.action_release(&"walk_up")
 
 func test_get_horizontal_velocity_and_speed() -> void:
 	character.velocity = Vector3(3.0, 50.0, -4.0)
@@ -597,6 +640,13 @@ func test_calculate_velocity_grounded() -> void:
 	character.move_accel_on = false
 	character.up_direction = Vector3.RIGHT
 	_assert_vec3_almost_eq(character.calculate_velocity(Vector3(-1.5, 0.0, 0.0), 0.1, Vector3.FORWARD, 1.0), Vector3(-1.5, 0.0, -4.0))
+	
+	# INF accel rate with zero air_control must not produce NAN.
+	character.up_direction = Vector3.UP
+	character.move_accel_on = true
+	character.move_accel_time = 0.0
+	character.move_air_control = 0.0
+	_assert_vec3_almost_eq(character.calculate_velocity(Vector3(1.0, 2.0, 0.0), 0.1, Vector3.RIGHT, 1.0), Vector3(1.0, 2.0, 0.0))
 
 func test_calculate_velocity_climbing() -> void:
 	character.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -653,6 +703,21 @@ func test_apply_look() -> void:
 	character.look_require_captured_mouse = false
 	character._unhandled_input(motion)
 	assert_almost_eq(character.rotation.y, -0.1, GConst.ERROR_INTERVAL)
+	
+	character.look_require_captured_mouse = true
+	character.rotation = Vector3.ZERO
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	character._unhandled_input(motion)
+	assert_almost_eq(character.rotation.y, -0.1, GConst.ERROR_INTERVAL)
+	
+	character.input_on = false
+	character._unhandled_input(motion)
+	assert_almost_eq(character.rotation.y, -0.1, GConst.ERROR_INTERVAL)
+	character.input_on = true
+	
+	character.simulation_mode = ShortCharacter3D.SimulationMode.MANUAL
+	character._unhandled_input(motion)
+	assert_almost_eq(character.rotation.y, -0.1, GConst.ERROR_INTERVAL)
 
 func test_simulate_bob() -> void:
 	character.bob_on = true
@@ -679,6 +744,16 @@ func test_simulate_bob() -> void:
 	assert_eq(anim_player.speed_scale, 0.0)
 	character.climb_on = false
 	character.is_climbing = false
+	
+	character.simulate_movement(1.0 / 60.0, Vector3.ZERO, 1.0)
+	character.simulate_bob()
+	assert_eq(anim_player.speed_scale, 0.0)
+	
+	character.position = Vector3(0.0, 5.0, 0.0)
+	character.simulate_movement(1.0 / 60.0, Vector3.FORWARD, 1.0)
+	assert_false(character.is_on_floor())
+	character.simulate_bob()
+	assert_eq(anim_player.speed_scale, 0.0)
 	
 	character.bob_on = false
 	character.simulate_bob()
@@ -882,6 +957,11 @@ func test_crouch_and_can_stand_up() -> void:
 	head.position = Vector3(0.0, 1.5, 0.0)
 	character.add_child(head)
 	
+	character.crouch_on = false
+	character.simulate_crouch(0.5, true)
+	assert_false(character.is_crouching)
+	assert_signal_not_emitted(character, &"crouch_changed")
+	
 	character.crouch_on = true
 	character.crouch_action = &"walk_down"
 	character.crouch_collision_shape = collider
@@ -917,6 +997,22 @@ func test_crouch_and_can_stand_up() -> void:
 	assert_signal_emitted_with_parameters(character, &"crouch_changed", [false])
 	assert_gt((collider.shape as CapsuleShape3D).height, 1.7)
 	assert_gt(head.position.y, 1.4)
+	
+	# Radius * 2 minimum height clamp & live input via simulation_mode.
+	character.crouch_height = 0.2
+	Input.action_press(&"walk_down")
+	character.simulate_movement(0.5, Vector3.ZERO, 1.0)
+	assert_true(character.is_crouching)
+	assert_almost_eq((collider.shape as CapsuleShape3D).height, 0.6, GConst.ERROR_INTERVAL)
+	
+	character.input_on = false
+	character.simulate_movement(0.5, Vector3.ZERO, 1.0)
+	assert_false(character.is_crouching, "input_on = false stops holding crouch.")
+	character.input_on = true
+	
+	character.simulation_mode = ShortCharacter3D.SimulationMode.MANUAL
+	character.simulate_movement(0.5, Vector3.ZERO, 1.0)
+	assert_false(character.is_crouching, "MANUAL mode does not auto-simulate crouch inside simulate_movement.")
 
 func test_step_up() -> void:
 	character.simulation_mode = ShortCharacter3D.SimulationMode.MANUAL
@@ -950,6 +1046,28 @@ func test_step_up() -> void:
 	for _i: int in 15:
 		character.simulate_movement(1.0 / 60.0, Vector3.FORWARD, 1.0)
 	assert_lt(character.position.y, 0.05)
+	
+	# Reset with 0.2m step back in place, verify step_on = false and low ceiling block step-up.
+	step.position = Vector3(0.0, 0.1, -1.5)
+	character.step_on = false
+	character.position = Vector3.ZERO
+	character.velocity = Vector3.ZERO
+	await wait_physics_frames(2)
+	character.simulate_movement(1.0 / 60.0, Vector3.ZERO, 1.0)
+	for _i: int in 15:
+		character.simulate_movement(1.0 / 60.0, Vector3.FORWARD, 1.0)
+	assert_lt(character.position.y, 0.05, "step_on = false must not step up.")
+	
+	# Ceiling bottom at y = 1.95 leaves only 0.15m headroom for a 1.8m capsule (< 0.2m step height).
+	character.step_on = true
+	_add_floor(Vector3(0.0, 2.45, -1.5), Vector3(4.0, 1.0, 4.0))
+	character.position = Vector3.ZERO
+	character.velocity = Vector3.ZERO
+	await wait_physics_frames(2)
+	character.simulate_movement(1.0 / 60.0, Vector3.ZERO, 1.0)
+	for _i: int in 15:
+		character.simulate_movement(1.0 / 60.0, Vector3.FORWARD, 1.0)
+	assert_lt(character.position.y, 0.05, "Low ceiling must prevent stepping onto 0.2m step.")
 
 func test_configuration_warnings() -> void:
 	assert_eq(character._get_configuration_warnings(), PackedStringArray([]))

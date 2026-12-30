@@ -2,7 +2,7 @@
 ##
 ## Supports both floating ([constant CharacterBody3D.MOTION_MODE_FLOATING]) and grounded ([constant CharacterBody3D.MOTION_MODE_GROUNDED]) movement, optional acceleration, speed modifiers, stair stepping, gravity, jumping, crouching, climbing, head bobbing, and mouse look.
 ##[br]Each feature is toggleable in the inspector and in code.
-##[br][br][note]This assumes that the [Physics] class exists.[/note]
+##[br][br][note]This assumes that the [Helper], [Math] and [Physics] classes exist.[/note]
 
 @tool
 class_name ShortCharacter3D extends CharacterBody3D
@@ -370,28 +370,21 @@ func get_jump_height() -> float:
 func get_move_direction() -> Vector3:
 	if !input_on: return Vector3.ZERO
 	
-	var input: Vector3 = Vector3.ZERO
-	if move_left: input.x -= Input.get_action_strength(move_left)
-	if move_right: input.x += Input.get_action_strength(move_right)
-	if move_forward: input.z -= Input.get_action_strength(move_forward)
-	if move_back: input.z += Input.get_action_strength(move_back)
-	if motion_mode == MOTION_MODE_FLOATING:
-		if move_up: input.y += Input.get_action_strength(move_up)
-		if move_down: input.y -= Input.get_action_strength(move_down)
+	var input := Vector3(
+		Helper.get_input_axis(move_left, move_right),
+		Helper.get_input_axis(move_down, move_up) if motion_mode == MOTION_MODE_FLOATING else 0.0,
+		Helper.get_input_axis(move_forward, move_back)
+	)
 	if input.is_zero_approx(): return Vector3.ZERO
 	
 	var ref_basis: Basis = move_basis_node.global_basis if move_basis_node else global_basis
 	if motion_mode == MOTION_MODE_FLOATING:
 		return (ref_basis * input).limit_length(1.0)
 	
-	var up_dir: Vector3 = _get_up_dir()
-	var back: Vector3 = ref_basis.z.slide(up_dir).normalized()
-	var right: Vector3 = ref_basis.x.slide(up_dir).normalized() if back.is_zero_approx() else up_dir.cross(back)
-	if back.is_zero_approx():
-		back = right.cross(up_dir)
+	var move_basis: Basis = Math.flatten_basis(ref_basis, _get_up_dir())
 	if climb_on and is_climbing:
 		input = Vector3(input.x, -input.z, 0.0)
-	return (Basis(right, up_dir, back) * input).limit_length(1.0)
+	return (move_basis * input).limit_length(1.0)
 
 ## Calculates desired movement speed multiplier from speed modifiers, crouch, and climb state.
 func get_move_speed_multi() -> float:
