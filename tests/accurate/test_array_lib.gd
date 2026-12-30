@@ -25,6 +25,10 @@ func before_all():
 	objects_read.append(marker)
 	
 	objects_read.make_read_only()
+
+func after_all():
+	for object in objects_read:
+		object.free()
 #endregion virtual
 
 
