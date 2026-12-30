@@ -301,7 +301,7 @@ static func strip_strings(line: String) -> String:
 		var c := line[i]
 		if escaped: escaped = false; continue
 		if c == "\\": escaped = true; result += c; continue
-			
+		
 		if inside_quote != "":
 			if c == inside_quote:
 				inside_quote = ""
@@ -309,6 +309,6 @@ static func strip_strings(line: String) -> String:
 			inside_quote = c
 		elif inside_quote == "":
 			result += c
-			
+	
 	return result
 #endregion methods

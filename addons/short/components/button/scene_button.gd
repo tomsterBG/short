@@ -60,7 +60,7 @@ func _pressed() -> void:
 	change_scene()
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings: PackedStringArray = []
+	var warnings: PackedStringArray
 	if !reload_current and !scene and !scene_path:
 		warnings.append("Missing scene. The button won't do anything.")
 	return warnings

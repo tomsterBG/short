@@ -360,7 +360,7 @@ func _exit_tree() -> void:
 	_physics_stepped = false
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings: PackedStringArray = []
+	var warnings: PackedStringArray
 	
 	if move_on:
 		if motion_mode == MOTION_MODE_FLOATING and !move_left and !move_right and !move_up and !move_down:

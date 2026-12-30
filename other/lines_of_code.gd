@@ -46,12 +46,10 @@ func print_project_stats() -> void:
 		if scripts > resources + scenes: printerr("Scripts are more than resources + scenes. This may indicate too much code and too little content.")
 	print("execution time: %.3f ms" % Convert.usec_to_msec(Time.get_ticks_usec() - start_time))
 
-
 func is_whitelisted(path: String) -> bool:
 	for whitelist_path: String in whitelist:
 		if path.contains(whitelist_path): return true
 	return false
-
 
 func is_blacklisted(path: String) -> bool:
 	for blacklist_path: String in blacklist:

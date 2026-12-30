@@ -69,7 +69,7 @@ enum JumpStrengthMode {
 @export_range(0.0, 1.0) var move_air_control: float = 1.0:
 	set(value): move_air_control = clampf(value, 0.0, 1.0)
 
-## Orientation source used by [method get_move_direction].
+## Orientation source used by [method get_move_direction]. Defaults to [code]self[/code] when [code]null[/code].
 @export var move_basis_node: Node3D
 
 ## Action for moving left.
@@ -628,7 +628,7 @@ func _exit_tree() -> void:
 	_physics_stepped = false
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings: PackedStringArray = []
+	var warnings: PackedStringArray
 	
 	if move_on:
 		if motion_mode == MOTION_MODE_FLOATING and !move_left and !move_right and !move_forward and !move_back and !move_up and !move_down:

@@ -355,16 +355,19 @@ static func km3_to_meter3(km3: float) -> float:
 	#endregion volume
 
 	#region angle
-# TODO: Doc these.
+## Converts an angle from [code]radians[/code] to a [code]dot product[/code] (cosine).
 static func rad_to_dot(radians: float) -> float:
 	return cos(radians)
 
+## Converts a [code]dot product[/code] (cosine) to an angle in [code]radians[/code].
 static func dot_to_rad(dot_product: float) -> float:
 	return acos(dot_product)
 
+## Converts an angle from [code]degrees[/code] to a [code]dot product[/code] (cosine).
 static func deg_to_dot(degrees: float) -> float:
 	return cos(deg_to_rad(degrees))
 
+## Converts a [code]dot product[/code] (cosine) to an angle in [code]degrees[/code].
 static func dot_to_deg(dot_product: float) -> float:
 	return rad_to_deg(acos(dot_product))
 	#endregion angle

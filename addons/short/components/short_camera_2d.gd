@@ -298,7 +298,7 @@ func _process(delta: float) -> void:
 			position += (direction * move_speed * get_move_speed_multi() * delta) / zoom
 
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings: PackedStringArray = []
+	var warnings: PackedStringArray
 	
 	if move_on:
 		if move_left == &"" and move_right == &"" and move_up == &"" and move_down == &"":

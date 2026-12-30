@@ -245,7 +245,7 @@ static func average_property(objects: Array[Object], property: StringName) -> fl
 	
 	return sum_property(objects, property) / objects.size()
 
-## Picks a random element from [param weighted_array] according to its [member WeightedValue.weight].
+## Picks a random element from [param weighted_array] according to its [member WeightedValue.weight]. Returns [code]null[/code] if [param weighted_array] is empty or all weights are [code]0.0[/code].
 ##[br]You can set [param random_number] to a value between [code]0.0[/code] and [method get_total_weight] (inclusive) to control the outcome, where [code]0.0[/code] represents the first element in [param weighted_array] and [method get_total_weight] represents the last, and any value in-between corresponds to the weights of each element. This is useful for getting deterministic results.
 ##[br][br][note]See also [method Array.pick_random] when you don't need weights.[/note]
 ##[br][br][note]Useful for music playlists, loot drops, procedural generation and more.[/note]
@@ -356,7 +356,7 @@ class FindObjectContext:
 	var objects: Array[Object]
 	## A [bool] function which is called with each [Object] as a parameter. If it returns [code]true[/code], the [Object] will be included in the result.
 	var condition: Callable
-	## The property or method where children of an object can be found. Used for recursive search. No recursion if this is [code]null[/code].
+	## The property or method where children of an object can be found. Used for recursive search. No recursion if this is empty ([code]&""[/code]).
 	##[br][br]If a property ends in [code]()[/code], it will be called like a method, otherwise accessed like a property.
 	##[br][br]Supports nested access with dot syntax.
 	##[br]For example: [code]&"children.array"[/code] will go to [Object][code].children.array[/code] to get the children. 

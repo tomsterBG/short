@@ -54,7 +54,7 @@ func test_parallel_steering2():
 	assert_almost_eq(result[1], deg_to_rad(45.0), GConst.ERROR_INTERVAL)
 	assert_almost_eq(result[2], deg_to_rad(56.3099), GConst.ERROR_INTERVAL)
 
-func test_blended_steering():
+func test_blended_steering2():
 	var transform := Transform2D(0.0, Vector2(3.0, 5.0))
 	assert_almost_eq(VehicleLib.ackermann2(transform, [Vector2(6.0, 6.0)], 2.0)[0], deg_to_rad(71.565), GConst.ERROR_INTERVAL)
 	assert_almost_eq(VehicleLib.blended_steering2(1.0, transform, [Vector2(6.0, 6.0)], 2.0)[0], deg_to_rad(71.565), GConst.ERROR_INTERVAL)

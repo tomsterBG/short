@@ -1,4 +1,4 @@
-## A more safe and abstract [HTTPRequest].
+## A safer [HTTPRequest] that enforces HTTPS URLs.
 
 class_name HTTPSRequest extends HTTPRequest
 
