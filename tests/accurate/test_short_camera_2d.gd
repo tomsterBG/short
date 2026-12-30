@@ -22,19 +22,39 @@ func after_each():
 #region tests
 func test_initial_values():
 	assert_true(camera.input_on)
+	
 	assert_false(camera.move_on)
 	assert_eq(camera.move_speed, 600.0)
 	assert_true(camera.move_in_view_space)
+	
 	assert_false(camera.pan_on)
+	assert_eq(camera.pan_mouse_mask, 2)
+	assert_true(camera.pan_in_view_space)
+	assert_eq(camera.pan_property, &"position")
 	assert_false(camera.pan_limit_on)
 	assert_eq(camera.pan_limit_rect, Rect2())
+	
 	assert_false(camera.zoom_on)
 	assert_eq(camera.zoom_factor, 1.2)
 	assert_true(camera.zoom_to_mouse)
+	assert_eq(camera.zoom_in, &"")
+	assert_eq(camera.zoom_out, &"")
+	assert_eq(camera.zoom_property, &"zoom")
 	assert_eq(camera.zoom_offset, Vector2.ZERO)
+	
 	assert_false(camera.rotate_on)
+	assert_eq(camera.rotate_speed, PI / 2.0)
+	assert_eq(camera.rotate_left, &"")
+	assert_eq(camera.rotate_right, &"")
+	
 	assert_true(camera.shake_on)
+
+func test_initial_method_values():
+	assert_eq(camera.get_move_direction(), Vector2.ZERO)
+	assert_eq(camera.get_move_speed_multi(), 1.0)
+	assert_eq(camera.get_rotate_direction(), 0.0)
 	assert_false(camera.is_shaking())
+	assert_eq(camera._get_configuration_warnings(), PackedStringArray([]))
 
 func test_set_move_speed():
 	camera.move_speed = -100.0
@@ -199,4 +219,49 @@ func test_input_on_gates_unhandled_input():
 	camera.zoom_in = &"missing_zoom"
 	camera._unhandled_input(event)
 	assert_eq(camera.zoom, Vector2.ONE)
+
+func test_configuration_warnings() -> void:
+	camera.move_on = true
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.move_left = &"walk_left"
+	assert_eq(camera._get_configuration_warnings(), PackedStringArray([]))
+	
+	camera.move_speed_on = true
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.move_speed_on = false
+	camera.move_on = false
+	camera.move_left = &""
+	
+	camera.pan_on = true
+	camera.pan_mouse_mask = 0
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.pan_mouse_mask = MOUSE_BUTTON_MASK_RIGHT
+	camera.pan_property = &"non_existent"
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.pan_property = &"position"
+	camera.pan_limit_on = true
+	camera.pan_limit_rect = Rect2(0, 0, -10, 10)
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.pan_on = false
+	camera.pan_limit_on = false
+	
+	camera.zoom_on = true
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.zoom_in = &"walk_up"
+	assert_eq(camera._get_configuration_warnings(), PackedStringArray([]))
+	camera.zoom_limit_on = true
+	camera.zoom_min = Vector2(2.0, 2.0)
+	camera.zoom_max = Vector2(1.0, 1.0)
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.zoom_on = false
+	camera.zoom_limit_on = false
+	camera.zoom_in = &""
+	
+	camera.ignore_rotation = false
+	camera.rotate_on = true
+	assert_gt(camera._get_configuration_warnings().size(), 0)
+	camera.rotate_left = &"walk_left"
+	assert_eq(camera._get_configuration_warnings(), PackedStringArray([]))
+	camera.ignore_rotation = true
+	assert_gt(camera._get_configuration_warnings().size(), 0)
 #endregion tests

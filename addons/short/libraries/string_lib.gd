@@ -136,7 +136,7 @@ static func get_project_relative_path(absolute_path: String) -> String:
 
 ## Returns the amount of lines in a file.
 static func get_lines_in_file(path: String, allow_empty := true) -> int:
-	if FileAccess.get_size(path) <= 0: return 0
+	if !FileAccess.file_exists(path) or FileAccess.get_size(path) <= 0: return 0
 	return FileAccess.get_file_as_string(path).split("\n", allow_empty).size()
 
 ## Returns the line number corresponding to a character offset in a string.
@@ -276,10 +276,6 @@ static func is_inside_comment(source: String, index: int) -> bool:
 		else:
 			hash_pos = source.find("#", hash_pos + 1)
 	return false
-
-## Returns [code]true[/code] if the [param action_name] is part of the [InputMap] of this project.
-static func is_valid_action(action_name: StringName) -> bool:
-	return action_name in InputMap.get_actions()
 	#endregion is_
 
 ## Returns the line with GDScript comment removed. Ignores comment inside strings.

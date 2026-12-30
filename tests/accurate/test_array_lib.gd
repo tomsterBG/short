@@ -65,6 +65,8 @@ func test_group_by_property():
 
 func test_index_by_property():
 	assert_eq(ArrayLib.index_by_property(objects_read, &"gizmo_extents"), {19.0 : objects_read[0], 3.0 : objects_read[3], 8.0 : objects_read[2]})
+	var marker: Marker2D = null
+	assert_eq(ArrayLib.index_by_property([objects_read[0], marker, objects_read[1]], &"gizmo_extents"), {19.0 : objects_read[0], 3.0 : objects_read[1]}, "Skips null elements.")
 
 func test_cleanup():
 	assert_eq(ArrayLib.cleanup(objects_read), objects_read)
@@ -173,6 +175,8 @@ func test_find_objects():
 
 func test_sum_property():
 	assert_eq(ArrayLib.sum_property(objects_read, &"gizmo_extents"), 33.0)
+	var marker: Marker2D = null
+	assert_eq(ArrayLib.sum_property([objects_read[0], marker, objects_read[1]], &"gizmo_extents"), 22.0, "Skips null elements.")
 
 func test_average_property():
 	assert_eq(ArrayLib.average_property(objects_read, &"gizmo_extents"), 8.25)

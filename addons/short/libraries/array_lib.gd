@@ -110,7 +110,7 @@ static func index_by_property(objects: Array[Object], property: StringName) -> D
 	var result := {}
 	
 	for object in objects:
-		if property in object:
+		if object and property in object:
 			result[object.get(property)] = object
 	
 	return result
@@ -228,12 +228,12 @@ static func find_objects(context: FindObjectContext) -> Array[Object]:
 	
 	return results
 
-## Returns the sum of the given [param property] across all [Object]s in [param objects].
+## Returns the sum of the given [param property] across every [Object] in [param objects].
 static func sum_property(objects: Array[Object], property: StringName) -> float:
 	var total: float = 0.0
 	
 	for object in objects:
-		if property in object:
+		if object and property in object:
 			total += float(object.get(property))
 	
 	return total
