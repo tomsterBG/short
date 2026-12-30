@@ -6,7 +6,7 @@
 ##
 ## Supports both top-down ([constant CharacterBody2D.MOTION_MODE_FLOATING]) and platformer ([constant CharacterBody2D.MOTION_MODE_GROUNDED]) movement, optional acceleration, speed modifiers, gravity, and jumping.
 ##[br]Each feature is toggleable in the inspector and in code.
-##[br][br][note]This assumes that the [Physics] class exists.[/note]
+##[br][br][note]This assumes that the [Helper] and [Physics] classes exist.[/note]
 
 @tool
 class_name ShortCharacter2D extends CharacterBody2D
@@ -53,6 +53,9 @@ enum JumpStrengthMode {
 #region variables
 ## Controls when movement simulation and [method CharacterBody2D.move_and_slide] run.
 @export var simulation_mode: SimulationMode = SimulationMode.PHYSICS_PROCESS
+
+## Master runtime input gate. When [code]false[/code], player input actions are ignored even when features are on.
+@export var input_on: bool = true
 
 @export_group("Move", "move_")
 
@@ -224,22 +227,20 @@ func get_jump_height() -> float:
 
 ## Calculates desired world-space movement vector normalized to length at most [code]1.0[/code].
 func get_move_direction() -> Vector2:
-	var input: Vector2 = Vector2.ZERO
-	if move_left: input.x -= Input.get_action_strength(move_left)
-	if move_right: input.x += Input.get_action_strength(move_right)
+	if !input_on: return Vector2.ZERO
+	var x: float = Helper.get_input_axis(move_left, move_right)
 	if motion_mode == MOTION_MODE_FLOATING:
-		if move_up: input.y -= Input.get_action_strength(move_up)
-		if move_down: input.y += Input.get_action_strength(move_down)
-		return input.limit_length(1.0)
-	var right: Vector2 = Vector2(-up_direction.y, up_direction.x)
-	return right * clampf(input.x, -1.0, 1.0)
+		return Vector2(x, Helper.get_input_axis(move_up, move_down)).limit_length(1.0)
+	var up_dir: Vector2 = _get_up_dir()
+	var right: Vector2 = Vector2(-up_dir.y, up_dir.x)
+	return right * clampf(x, -1.0, 1.0)
 
 ## Calculates desired movement speed multiplier.
 func get_move_speed_multi() -> float:
 	var result: float = 1.0
-	if !move_speed_on: return result
-	if move_faster and Input.is_action_pressed(move_faster): result *= move_speed_fast
-	if move_slower and Input.is_action_pressed(move_slower): result *= move_speed_slow
+	if !move_speed_on or !input_on: return result
+	if InputMap.has_action(move_faster) and Input.is_action_pressed(move_faster): result *= move_speed_fast
+	if InputMap.has_action(move_slower) and Input.is_action_pressed(move_slower): result *= move_speed_slow
 	return result
 
 ## Returns the launch speed in [code]pixels/second[/code] based on [member jump_strength_mode].
@@ -275,8 +276,9 @@ func calculate_velocity(current_velocity: Vector2, delta: float, move_direction:
 	if motion_mode == MOTION_MODE_FLOATING:
 		return _approach_velocity(result, move_direction * target_speed, move_direction.is_zero_approx(), delta)
 	
-	var vertical_vel: Vector2 = result.project(up_direction)
-	var horizontal_dir: Vector2 = move_direction.slide(up_direction)
+	var up_dir: Vector2 = _get_up_dir()
+	var vertical_vel: Vector2 = result.project(up_dir)
+	var horizontal_dir: Vector2 = move_direction.slide(up_dir)
 	if horizontal_dir.length() > 1.0:
 		horizontal_dir = horizontal_dir.normalized()
 	var horizontal_vel: Vector2 = _approach_velocity(result - vertical_vel, horizontal_dir * target_speed, horizontal_dir.is_zero_approx(), delta)
@@ -308,7 +310,8 @@ func _jump_logic() -> void:
 	jump_coyote_time_left = 0.0
 	jump_buffer_time_left = 0.0
 	_jump_queued = false
-	velocity = velocity.slide(up_direction) + up_direction * get_jump_speed()
+	var up_dir: Vector2 = _get_up_dir()
+	velocity = velocity.slide(up_dir) + up_dir * get_jump_speed()
 
 func _ready() -> void:
 	jump_air_jumps_left = jump_max_air_jumps
@@ -337,8 +340,8 @@ func _set(property: StringName, _value: Variant) -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or simulation_mode == SimulationMode.MANUAL: return
-	if jump_on and jump_action and event.is_action_pressed(jump_action):
+	if Engine.is_editor_hint() or !input_on or simulation_mode == SimulationMode.MANUAL: return
+	if jump_on and InputMap.has_action(jump_action) and event.is_action_pressed(jump_action):
 		jump_pressed.emit()
 		_jump_queued = true
 		jump_buffer_time_left = jump_buffer_time
@@ -411,4 +414,7 @@ func _get_effective_gravity() -> Vector2:
 	if !Engine.is_editor_hint() and is_inside_tree() and _physics_stepped:
 		return get_gravity() * gravity_multiplier
 	return Physics.get_default_gravity_2d() * gravity_multiplier
+
+func _get_up_dir() -> Vector2:
+	return up_direction.normalized() if !up_direction.is_zero_approx() else Vector2.UP
 #endregion internal

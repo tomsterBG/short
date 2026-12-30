@@ -49,6 +49,7 @@ func after_each() -> void:
 #region tests
 func test_initial_values() -> void:
 	assert_eq(character.simulation_mode, ShortCharacter2D.SimulationMode.PHYSICS_PROCESS)
+	assert_true(character.input_on)
 	
 	assert_eq(character.move_on, false)
 	assert_eq(character.move_speed, 300.0)
@@ -300,6 +301,26 @@ func test_get_move_direction() -> void:
 	assert_eq(character.get_move_direction(), Vector2.DOWN)
 	Input.action_release(&"walk_right")
 	character.up_direction = Vector2.UP
+	
+	# Upside-down up_direction maps right input to Vector2.LEFT.
+	character.up_direction = Vector2.DOWN
+	Input.action_press(&"walk_right")
+	assert_eq(character.get_move_direction(), Vector2.LEFT)
+	Input.action_release(&"walk_right")
+	character.up_direction = Vector2.UP
+	
+	# Non-existent actions and input_on = false return ZERO without InputMap errors.
+	character.move_left = &"missing_left"
+	character.move_right = &"missing_right"
+	assert_eq(character.get_move_direction(), Vector2.ZERO)
+	character.move_left = &"walk_left"
+	character.move_right = &"walk_right"
+	
+	Input.action_press(&"walk_right")
+	character.input_on = false
+	assert_eq(character.get_move_direction(), Vector2.ZERO)
+	character.input_on = true
+	Input.action_release(&"walk_right")
 
 func test_get_move_speed_multi() -> void:
 	character.move_faster = &"walk_up"
@@ -315,6 +336,16 @@ func test_get_move_speed_multi() -> void:
 	Input.action_release(&"walk_up")
 	assert_eq(character.get_move_speed_multi(), 0.5)
 	Input.action_release(&"walk_down")
+	assert_eq(character.get_move_speed_multi(), 1.0)
+	
+	character.input_on = false
+	Input.action_press(&"walk_up")
+	assert_eq(character.get_move_speed_multi(), 1.0)
+	character.input_on = true
+	Input.action_release(&"walk_up")
+	
+	character.move_faster = &"missing_fast"
+	character.move_slower = &"missing_slow"
 	assert_eq(character.get_move_speed_multi(), 1.0)
 
 func test_get_jump_speed() -> void:
@@ -478,6 +509,13 @@ func test_calculate_velocity_grounded() -> void:
 	result = character.calculate_velocity(Vector2(-50.0, 0.0), 0.1, Vector2.DOWN, 1.0)
 	assert_almost_eq(result.x, -50.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(result.y, 300.0, GConst.ERROR_INTERVAL)
+	
+	# Upside-down up_direction.
+	character.up_direction = Vector2.DOWN
+	result = character.calculate_velocity(Vector2(0.0, 50.0), 0.1, Vector2.LEFT, 1.0)
+	assert_almost_eq(result.x, -300.0, GConst.ERROR_INTERVAL)
+	assert_almost_eq(result.y, 50.0, GConst.ERROR_INTERVAL)
+	character.up_direction = Vector2.UP
 
 func test_simulation_modes() -> void:
 	character.motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -529,6 +567,18 @@ func test_simulate_movement_and_jump_input() -> void:
 	assert_almost_eq(character.position.x, 300.0 * delta, GConst.ERROR_INTERVAL)
 	assert_almost_eq(character.position.y, -400.0 * delta, GConst.ERROR_INTERVAL)
 	
+	# input_on = false and non-existent jump_action are safely ignored in PHYSICS_PROCESS mode.
+	character.input_on = false
+	character.jump_air_jumps_left = 1
+	character._unhandled_input(event)
+	assert_signal_emit_count(character, &"jump_pressed", 1)
+	character.input_on = true
+	
+	character.jump_action = &"missing_jump"
+	character._unhandled_input(event)
+	assert_signal_emit_count(character, &"jump_pressed", 1)
+	character.jump_action = &"walk_up"
+	
 	# MANUAL mode ignores _unhandled_input.
 	character.simulation_mode = ShortCharacter2D.SimulationMode.MANUAL
 	character.jump_air_jumps_left = 1
@@ -537,7 +587,6 @@ func test_simulate_movement_and_jump_input() -> void:
 	character.simulate_movement(delta, Vector2.ZERO, 1.0)
 	assert_signal_emit_count(character, &"jumped", 1)
 
-# RED: Toggling jump_on off must clear any queued jump so re-enabling it later doesn't fire a stale jump.
 func test_jump_on_toggled_off_clears_queued_jump() -> void:
 	character.simulation_mode = ShortCharacter2D.SimulationMode.PHYSICS_PROCESS
 	character.motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
