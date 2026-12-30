@@ -70,4 +70,21 @@ func test_best_directional_index():
 	assert_eq(Math.best_directional_index(Vector2(0, 0), Vector2(1, 1), candidates, 2.0), -1)
 	candidates.append(Vector2(0.5, 1))
 	assert_eq(Math.best_directional_index(Vector2(0, 0), Vector2(1, 1), candidates), 4)
+
+func test_flatten_basis():
+	var yawed := Basis(Vector3.UP, -PI / 2.0)
+	var flat_yawed: Basis = Math.flatten_basis(yawed)
+	assert_true(flat_yawed.x.is_equal_approx(Vector3.BACK))
+	assert_true(flat_yawed.y.is_equal_approx(Vector3.UP))
+	assert_true(flat_yawed.z.is_equal_approx(Vector3.LEFT))
+	
+	var pitched_down := Basis(Vector3.RIGHT, -PI / 2.0)
+	var flat_pitched: Basis = Math.flatten_basis(pitched_down)
+	assert_true(flat_pitched.x.is_equal_approx(Vector3.RIGHT))
+	assert_true(flat_pitched.y.is_equal_approx(Vector3.UP))
+	assert_true(flat_pitched.z.is_equal_approx(Vector3.BACK))
+	
+	var custom_flat: Basis = Math.flatten_basis(Basis.IDENTITY, Vector3.RIGHT)
+	assert_true(custom_flat.y.is_equal_approx(Vector3.RIGHT))
+	assert_true(custom_flat.z.is_equal_approx(Vector3.BACK))
 #endregion tests

@@ -131,5 +131,18 @@ static func best_directional_index(origin: Vector2, target_pos: Vector2, candida
 			best_idx = i
 	
 	return best_idx
+
+## Returns an orthonormal [Basis] aligned to [param up] as its Y axis, preserving the horizontal forward direction of [param basis] (falling back to its X axis when looking straight up or down).
+static func flatten_basis(basis: Basis, up: Vector3 = Vector3.UP) -> Basis:
+	var up_dir: Vector3 = up.normalized() if !up.is_zero_approx() else Vector3.UP
+	var back: Vector3 = basis.z.slide(up_dir)
+	var right: Vector3 = basis.x.slide(up_dir)
+	if back.is_zero_approx():
+		right = right.normalized() if !right.is_zero_approx() else (Vector3.FORWARD if absf(up_dir.x) > 0.9 else Vector3.RIGHT).slide(up_dir).normalized()
+		back = right.cross(up_dir)
+	else:
+		back = back.normalized()
+		right = up_dir.cross(back)
+	return Basis(right, up_dir, back)
 	#endregion geometry
 #endregion methods
