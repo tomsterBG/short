@@ -93,21 +93,11 @@ static func get_referenced_classes(source: String) -> Dictionary[StringName, int
 
 ## Returns the number of leading tabs in a line.
 static func get_indent_level(line: String) -> int:
-	var count := 0
-	for i in range(line.length()):
-		if line[i] == "\t": count += 1
-		else: break
-	return count
+	return line.length() - line.lstrip("\t").length()
 
 ## Returns the GDScript comment on this line, including the "#". Returns "" if there is no comment.
 static func get_comment(line: String) -> String:
-	var hash_pos := line.find("#")
-	while hash_pos != -1:
-		if is_inside_string(line, hash_pos):
-			hash_pos = line.find("#", hash_pos + 1)
-			continue
-		return line.substr(hash_pos)
-	return ""
+	return line.substr(strip_comment(line).length())
 
 ## Returns the name of a GDScript region from a region start line.
 static func get_region_name(line: String) -> String:
@@ -184,11 +174,7 @@ static func is_negative(string: String, case_sensitive := false, keywords: Array
 
 ## Returns [code]true[/code] if the given string is a number in binary.
 static func is_binary(binary: String) -> bool:
-	if binary.is_empty(): return false
-	for character in binary:
-		if character == "0" or character == "1": continue
-		else: return false
-	return true
+	return !binary.is_empty() and binary.lstrip("01").is_empty()
 
 ## Returns [code]true[/code] if the given string is a single character.
 static func is_character(string: String) -> bool:

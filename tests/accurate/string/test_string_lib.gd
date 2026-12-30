@@ -61,6 +61,8 @@ func test_get_comment():
 	assert_eq(StringLib.get_comment("#"), "#")
 	assert_eq(StringLib.get_comment("'#' My comment."), "")
 	assert_eq(StringLib.get_comment('"#" My comment.'), "")
+	assert_eq(StringLib.get_comment("My # comment."), "# comment.")
+	assert_eq(StringLib.get_comment("My ## comment."), "## comment.")
 	assert_eq(StringLib.get_comment("# My comment."), "# My comment.")
 
 func test_get_region_name():

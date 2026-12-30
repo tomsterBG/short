@@ -74,7 +74,7 @@ static func steering_angle(forward_distance: float, radius: float) -> float:
 static func parallel_steering2(ackermann_point: Transform2D, wheel_positions: Array[Vector2], radius: float) -> Array[float]:
 	var result: Array[float] = []
 	for wheel in wheel_positions:
-		result.append(steering_angle(ackermann_point.origin.distance_to(wheel) * ackermann_point.x.dot(ackermann_point.origin.direction_to(wheel)), radius))
+		result.append(steering_angle(ackermann_point.x.dot(wheel - ackermann_point.origin), radius))
 	return result
 
 ## Returns an array of blended steering angles (in radians) for the given [param wheel_positions]. Useful for vehicles with steering geometry that isn't just parallel or Ackermann.
