@@ -85,6 +85,12 @@ static func pascal_triangle(x: int, y: int) -> int:
 		result = (result * (y - i)) / (i + 1)
 	return result
 
+## Smoothly interpolates from [param from] toward [param to] using frame-rate-independent exponential damping at [param speed] ([code]1/seconds[/code]). Snaps to [param to] if [param speed] is non-positive, and returns [param from] if [param delta] is non-positive.
+static func dampf(from: float, to: float, speed: float, delta: float) -> float:
+	if delta <= 0.0: return from
+	if speed <= 0.0: return to
+	return lerpf(from, to, 1.0 - exp(-speed * delta))
+
 	#region geometry
 ## Returns the surface of a sphere.
 static func sphere_surface(radius: float) -> float:

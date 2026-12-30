@@ -517,19 +517,18 @@ func simulate_crouch(delta: float, wants_crouch: bool = get_wants_crouch()) -> v
 	
 	var target_height: float = crouch_height if is_crouching else crouch_stand_height
 	var target_head_y: float = crouch_head_y if is_crouching else crouch_stand_head_y
-	var weight: float = 1.0 if crouch_transition_speed <= 0.0 else 1.0 - exp(-crouch_transition_speed * maxf(delta, 0.0))
 	if crouch_collision_shape and crouch_collision_shape.shape is CapsuleShape3D:
 		var capsule: CapsuleShape3D = crouch_collision_shape.shape as CapsuleShape3D
 		var clamped_height: float = maxf(target_height, capsule.radius * 2.0)
-		capsule.height = lerpf(capsule.height, clamped_height, weight)
+		capsule.height = Math.dampf(capsule.height, clamped_height, crouch_transition_speed, delta)
 		crouch_collision_shape.position.y = capsule.height * 0.5
 	if crouch_mesh_instance and crouch_mesh_instance.mesh is CapsuleMesh:
 		var capsule_mesh: CapsuleMesh = crouch_mesh_instance.mesh as CapsuleMesh
 		var clamped_mesh_height: float = maxf(target_height, capsule_mesh.radius * 2.0)
-		capsule_mesh.height = lerpf(capsule_mesh.height, clamped_mesh_height, weight)
+		capsule_mesh.height = Math.dampf(capsule_mesh.height, clamped_mesh_height, crouch_transition_speed, delta)
 		crouch_mesh_instance.position.y = capsule_mesh.height * 0.5
 	if crouch_head:
-		crouch_head.position.y = lerpf(crouch_head.position.y, target_head_y, weight)
+		crouch_head.position.y = Math.dampf(crouch_head.position.y, target_head_y, crouch_transition_speed, delta)
 
 ## Runs one simulation step using world-space [param move_direction] and [param speed_multi]: updates [member CharacterBody3D.velocity], handles queued/buffered jumps, calls [method CharacterBody3D.move_and_slide], attempts stair step-up, and refreshes floor timers.
 func simulate_movement(delta: float, move_direction: Vector3 = get_move_direction(), speed_multi: float = get_move_speed_multi()) -> void:

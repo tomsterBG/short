@@ -1,6 +1,7 @@
 # IDEAS:
 # - hide move_up/move_down exports when motion_mode is GROUNDED, may also do for 3D if applicable
-# - extract common code with 3D character if needed
+# - extract code common with 3D character and 2D camera
+# - think what happens if this character gets stunned or placed in a 0-g environment?, may also do for 3D if applicable
 
 ## A 2D character that can be controlled by input actions.
 ##

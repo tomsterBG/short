@@ -44,6 +44,17 @@ func test_pascal_triangle():
 	assert_eq(Math.pascal_triangle(2, 4), 6)
 	assert_eq(Math.pascal_triangle(15, 30), 155_117_520)
 
+func test_dampf():
+	assert_eq(Math.dampf(1.0, 5.0, 10.0, 0.0), 1.0, "delta == 0 returns from.")
+	assert_eq(Math.dampf(1.0, 5.0, 10.0, -0.5), 1.0, "Negative delta returns from.")
+	assert_eq(Math.dampf(1.0, 5.0, 0.0, 0.1), 5.0, "speed <= 0 snaps to to.")
+	assert_eq(Math.dampf(1.0, 5.0, -2.0, 0.1), 5.0, "Negative speed snaps to to.")
+	assert_eq(Math.dampf(3.0, 3.0, 10.0, 0.1), 3.0, "from == to returns value.")
+	
+	var expected: float = lerpf(1.0, 5.0, 1.0 - exp(-2.0 * 0.5))
+	assert_almost_eq(Math.dampf(1.0, 5.0, 2.0, 0.5), expected, GConst.ERROR_INTERVAL)
+	assert_almost_eq(Math.dampf(1.0, 5.0, 10.0, 10.0), 5.0, GConst.ERROR_INTERVAL, "Approaches to over large delta.")
+
 func test_sphere():
 	assert_almost_eq(Math.sphere_surface(9.0), 1017.876_020, GConst.ERROR_INTERVAL)
 	assert_almost_eq(Math.sphere_volume(9.0), 3053.628_059, GConst.ERROR_INTERVAL)
