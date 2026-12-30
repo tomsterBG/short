@@ -69,6 +69,15 @@ func test_zoom_offset():
 	camera.do_zoom_in()
 	camera.zoom_offset = Vector2.ZERO
 	assert_almost_eq(camera.zoom.x, 1.2, GConst.ERROR_INTERVAL)
+	
+	camera.zoom_property = &"zoom"
+	camera.zoom = Vector2.ONE
+	camera.zoom_offset = Vector2(0.5, 0.5)
+	camera.zoom_property = &"offset"
+	camera.offset = Vector2(10.0, 20.0)
+	camera.zoom_offset = Vector2(1.0, 2.0)
+	assert_almost_eq(camera.offset.x, 11.0, GConst.ERROR_INTERVAL)
+	assert_almost_eq(camera.offset.y, 22.0, GConst.ERROR_INTERVAL)
 
 func test_pan_limit():
 	camera.pan_on = true

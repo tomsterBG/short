@@ -169,6 +169,8 @@ var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func set_zoom_property(value: StringName) -> void:
 	zoom_property = value
 	_zoom_base_initialized = false
+	_applied_zoom_offset = Vector2.ZERO
+	_last_zoom_written = Vector2.ZERO
 	_warn()
 
 func set_zoom_offset(value: Vector2) -> void:
