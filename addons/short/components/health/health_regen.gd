@@ -24,7 +24,7 @@ class_name HealthRegen extends Node
 @export_group("Regen", "regen_")
 
 ## Toggles regen.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "Regen Enabled") var regen_enabled := true
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var regen_on := true
 
 ## Toggles regen in the editor.
 @export var regen_in_editor := false
@@ -65,7 +65,7 @@ func set_regen_pause_time_left(value: float) -> void:
 #region getters
 ## If [member Health.health] was [code]0[/code], how long until it fully regens to [member Health.max_health]?
 func get_seconds_for_full_regen() -> float:
-	if !health or !regen_enabled or regen_per_second == 0.0: return INF
+	if !health or !regen_on or regen_per_second == 0.0: return INF
 	return health.max_health / regen_per_second
 
 ## How many seconds since pausing regen?
@@ -87,7 +87,7 @@ func is_regen_paused() -> bool:
 ## Simulate regen for [param delta] seconds.
 func simulate_regen(delta: float) -> SimulateRegenResult:
 	var result := SimulateRegenResult.new()
-	if !health or !regen_enabled or regen_per_second == 0.0 or (!regen_when_dead and health.is_dead):
+	if !health or !regen_on or regen_per_second == 0.0 or (!regen_when_dead and health.is_dead):
 		result.success = false
 		return result
 	

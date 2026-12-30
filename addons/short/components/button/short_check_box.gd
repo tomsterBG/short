@@ -14,7 +14,7 @@ class_name ShortCheckBox extends CheckBox
 #region variables
 @export_group("Bind Animations", "animation_")
 ## If true, enables playing animations when [method BaseButton._pressed] is called.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var animation_enabled: bool = false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var animation_on: bool = false
 ## Animation to play when the button is pressed.
 @export var animation_press: AnimationBinding
 ## Animation to play when the button is un-pressed. Only works if [member BaseButton.toggle_mode] is [code]true[/code].
@@ -24,13 +24,13 @@ class_name ShortCheckBox extends CheckBox
 
 @export_group("Bind Properties", "bind_properties_")
 ## If true, enables binding [Node] properties when [method BaseButton._toggled] is called.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var bind_properties_enabled: bool = false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var bind_properties_on: bool = false
 ## [Array] of properties to bind.
 @export var bind_properties_array: Array[PropertyBinding] = []
 
 @export_group("Tooltip", "tooltip_")
 ## If true, enables extra tooltip functionality.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var tooltip_enabled: bool = false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var tooltip_on: bool = false
 ## Format string used to automatically format the tooltip.
 @export_custom(PROPERTY_HINT_MULTILINE_TEXT, "") var tooltip_format_string: String = "pressed: %s"
 ## Properties of this [ShortCheckBox] used for [member tooltip_format_string]. This is in CSV format.
@@ -40,19 +40,19 @@ class_name ShortCheckBox extends CheckBox
 
 #region virtual
 func _get_tooltip(_at_position: Vector2) -> String:
-	if !tooltip_enabled: return tooltip_text
+	if !tooltip_on: return tooltip_text
 	return tooltip_format_string % ArrayLib.get_object_properties(self, Array(ArrayLib.from_csv(tooltip_properties)))
 
 func _toggled(_toggled_on: bool) -> void:
 	if Engine.is_editor_hint(): return
-	if bind_properties_enabled:
+	if bind_properties_on:
 		for property_binding in bind_properties_array:
 			property_binding.update_nodes(self)
 			property_binding.apply()
 
 func _pressed() -> void:
 	if Engine.is_editor_hint(): return
-	if animation_enabled:
+	if animation_on:
 		if !button_pressed and toggle_mode and animation_reverse_on_toggle_off:
 			if animation_press:
 				animation_press.update_animation_player(self)

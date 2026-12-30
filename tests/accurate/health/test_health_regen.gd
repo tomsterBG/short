@@ -30,7 +30,7 @@ func before_each():
 #region tests
 func test_initial_values():
 	assert_eq(health_regen.health, health, "Health from before each.")
-	assert_eq(health_regen.regen_enabled, true, "Regen is on.")
+	assert_eq(health_regen.regen_on, true, "Regen is on.")
 	assert_eq(health_regen.regen_in_editor, false, "Regen in editor is off.")
 	assert_eq(health_regen.regen_in__process, true, "Regen in _process is on.")
 	assert_eq(health_regen.regen_per_second, 0.0, "Regen per second is 0.")
@@ -57,9 +57,9 @@ func test_regen_pause_time_left():
 func test_get_seconds_for_full_regen():
 	health_regen.regen_per_second = health.max_health / 2.0
 	assert_eq(health_regen.get_seconds_for_full_regen(), 2.0, "Full in 2 seconds.")
-	health_regen.regen_enabled = false
+	health_regen.regen_on = false
 	assert_eq(health_regen.get_seconds_for_full_regen(), INF, "Won't regen.")
-	health_regen.regen_enabled = true
+	health_regen.regen_on = true
 	health_regen.health = null
 	assert_eq(health_regen.get_seconds_for_full_regen(), INF, "Won't regen without health.")
 
@@ -94,8 +94,8 @@ func test_regen_per_second():
 	assert_eq(result.heal_result.healed_health, 45.0, "Regenerated 45.")
 	assert_eq(health.health, health.max_health, "Fully regenerated.")
 
-func test_regen_enabled():
-	health_regen.regen_enabled = false
+func test_regen_on():
+	health_regen.regen_on = false
 	health_regen.regen_per_second = 80.0
 	health.damage(80)
 	var result := health_regen.simulate_regen(100.0)
@@ -164,7 +164,7 @@ func test_regen_when_dead():
 	
 	health_regen.regen_when_dead = true
 	result = health_regen.simulate_regen(1.0)
-	assert_true(result.success, "Regens when regen_when_dead is enabled.")
+	assert_true(result.success, "Regens when regen_when_dead is on.")
 	assert_eq(result.heal_result.healed_health, 50.0)
 	assert_eq(health.health, 50.0)
 #endregion tests

@@ -93,9 +93,9 @@ offset_right = 16.0
 offset_bottom = 377.0
 tooltip_text = "bee"
 script = ExtResource("1_rews5")
-bind_properties_enabled = true
+bind_properties_on = true
 bind_properties_array = Array[ExtResource("2_wwlva")]([SubResource("Resource_725mb")])
-tooltip_enabled = true
+tooltip_on = true
 metadata/_custom_type_script = "uid://c572buss7eq8t"
 
 [node name="ShortCheckBox" type="CheckBox" parent="." unique_id=489579277]
@@ -105,9 +105,9 @@ offset_right = 177.0
 offset_bottom = 45.0
 button_pressed = true
 script = ExtResource("3_o8xnk")
-bind_properties_enabled = true
+bind_properties_on = true
 bind_properties_array = Array[ExtResource("2_wwlva")]([SubResource("Resource_kynyw")])
-tooltip_enabled = true
+tooltip_on = true
 tooltip_format_string = "visible: %s"
 metadata/_custom_type_script = "uid://pcx0f6vh65li"
 
@@ -117,10 +117,10 @@ offset_top = 61.0
 offset_right = 159.0
 offset_bottom = 85.0
 script = ExtResource("3_o8xnk")
-animation_enabled = true
+animation_on = true
 animation_press = SubResource("Resource_htx38")
 animation_reverse_on_toggle_off = true
-tooltip_enabled = true
+tooltip_on = true
 tooltip_format_string = "red: %s"
 metadata/_custom_type_script = "uid://pcx0f6vh65li"
 
@@ -142,7 +142,7 @@ popup/item_1/id = 1
 popup/item_2/text = "2"
 popup/item_2/id = 2
 script = ExtResource("5_hi8uv")
-bind_properties_enabled = true
+bind_properties_on = true
 bind_properties_array = Array[ExtResource("2_wwlva")]([SubResource("Resource_afx16")])
 metadata/_custom_type_script = "uid://dwmbwnhgu0ug"
 

@@ -15,9 +15,9 @@ func before_each():
 
 #region tests
 func test_initial_values():
-	assert_false(button.bind_properties_enabled, "Bind properties is disabled.")
+	assert_false(button.bind_properties_on, "Bind properties is disabled.")
 	assert_true(button.bind_properties_array.is_empty(), "Bind properties array is empty.")
-	assert_false(button.tooltip_enabled, "Tooltip is disabled.")
+	assert_false(button.tooltip_on, "Tooltip is disabled.")
 	assert_false(button.tooltip_format_string.is_empty(), "Tooltip format string isn't empty.")
 	assert_eq(button.tooltip_properties, "selected", "Tooltip properties defaults to selected.")
 
@@ -26,7 +26,7 @@ func test__get_tooltip():
 	button.add_item("A")
 	button.add_item("B")
 	button.select(1)
-	button.tooltip_enabled = true
+	button.tooltip_on = true
 	assert_eq(button._get_tooltip(Vector2.ZERO), "selected: 1")
 
 func test__on_item_selected():
@@ -41,7 +41,7 @@ func test__on_item_selected():
 	button.add_item("A")
 	button.add_item("B")
 	button.select(1)
-	button.bind_properties_enabled = true
+	button.bind_properties_on = true
 	button.bind_properties_array = [binding]
 	button._on_item_selected(1)
 	assert_eq(label.text, "B")

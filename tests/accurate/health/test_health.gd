@@ -34,7 +34,7 @@ func test_initial_values():
 	assert_eq(health.can_die, true, "Can_die is true.")
 	assert_eq(health.is_dead, false, "Is_dead is false.")
 	assert_eq(health.is_alive, true, "Is_alive is true.")
-	assert_eq(health.resistance_enabled, false, "Resistance is off.")
+	assert_eq(health.resistance_on, false, "Resistance is off.")
 	assert_eq(health.resistance_flat, 0.0, "Flat resistance is 0.")
 	assert_eq(health.resistance_percent, 0.0, "Percent resistance is 0.")
 	assert_eq(health.resistance_order, health.ResistanceOrder.PERCENT_FLAT, "Resistance order is percent flat.")
@@ -117,7 +117,7 @@ func test_get_damage_after_resistance():
 	assert_eq(health.get_damage_after_resistance(50.0), 50.0, "No resistance.")
 	health.resistance_flat = 10.0
 	assert_eq(health.get_damage_after_resistance(50.0), 50.0, "No resistance.")
-	health.resistance_enabled = true
+	health.resistance_on = true
 	assert_eq(health.get_damage_after_resistance(50.0), 40.0, "Flat resistance.")
 	health.resistance_flat = 0.0
 	health.resistance_percent = 50.0
@@ -267,7 +267,7 @@ func test_resistance_off():
 	assert_eq(health.health, health.max_health - damage * 3, "Take full damage.")
 
 func test_resistance_flat():
-	health.resistance_enabled = true
+	health.resistance_on = true
 	health.resistance_flat = 10.0
 	health.health -= 10.0
 	assert_eq(health.health, health.max_health - 10.0, "Take full damage.")
@@ -293,7 +293,7 @@ func test_resistance_flat():
 	assert_eq(result.resisted_damage, 0.0, "Don't resist negative damage.")
 
 func test_resistance_percent():
-	health.resistance_enabled = true
+	health.resistance_on = true
 	health.resistance_percent = 10.0
 	health.health -= 50.0
 	assert_eq(health.health, health.max_health - 50.0, "Take full damage.")
@@ -320,7 +320,7 @@ func test_resistance_percent():
 	assert_eq(result.taken_damage, 0.0, "Don't take damage at full percent resistance.")
 
 func test_both_resistances():
-	health.resistance_enabled = true
+	health.resistance_on = true
 	health.resistance_order = health.ResistanceOrder.PERCENT_FLAT
 	health.resistance_flat = 10.0
 	health.resistance_percent = 50.0
@@ -334,7 +334,7 @@ func test_both_resistances():
 	assert_eq(result.taken_damage, 0.0, "Don't take negative damage.")
 
 func test_inverted_resistances():
-	health.resistance_enabled = true
+	health.resistance_on = true
 	health.resistance_order = health.ResistanceOrder.FLAT_PERCENT
 	health.resistance_flat = 10.0
 	health.resistance_percent = 50.0
@@ -367,9 +367,9 @@ func _test_shield(shield: Health):
 	assert_eq(shield.max_health, 50.0, "Shield max_health is 50.")
 	assert_eq(shield.health, 50.0, "Shield health is 50.")
 	assert_false(shield.can_die, "Shield can't die.")
-	shield.resistance_enabled = true
+	shield.resistance_on = true
 	shield.resistance_flat = 10.0
-	health.resistance_enabled = true
+	health.resistance_on = true
 	health.resistance_flat = 10.0
 	health.resistance_percent = 25.0
 	assert_eq(shield.health, 50.0, "Clamp health down to max_health to stay within limits.")

@@ -81,7 +81,7 @@ const RECURSIVE = true
 @export_group("Resistance", "resistance_")
 
 ## Toggles resistance.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var resistance_enabled := false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var resistance_on := false
 
 ## Reduces incoming damage by this number. Used when calling [method damage] and ignored when setting [member health] directly.
 @export var resistance_flat := 0.0: set = set_resistance_flat
@@ -187,9 +187,9 @@ func get_total_health(recursive := false) -> float:
 func get_is_alive() -> bool:
 	return !is_dead
 
-## Returns unapplied damage after flat and percent resistances in the order of [member resistance_order]. Respects [member resistance_enabled]. Used by [method damage].
+## Returns unapplied damage after flat and percent resistances in the order of [member resistance_order]. Respects [member resistance_on]. Used by [method damage].
 func get_damage_after_resistance(value: float) -> float:
-	if !resistance_enabled: return max(value, 0.0)
+	if !resistance_on: return max(value, 0.0)
 	if resistance_order == ResistanceOrder.PERCENT_FLAT:
 		return max((value * Convert.percent_to_ratio(100.0 - resistance_percent)) - resistance_flat, 0.0)
 	else:

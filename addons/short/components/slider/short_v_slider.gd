@@ -14,13 +14,13 @@ class_name ShortVSlider extends VSlider
 #region variables
 @export_group("Bind Properties", "bind_properties_")
 ## If true, enables binding [Node] properties when [method Range._value_changed] is called.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var bind_properties_enabled: bool = false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var bind_properties_on: bool = false
 ## [Array] of properties to bind.
 @export var bind_properties_array: Array[PropertyBinding] = []
 
 @export_group("Tooltip", "tooltip_")
 ## If true, enables extra tooltip functionality.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var tooltip_enabled: bool = false
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var tooltip_on: bool = false
 ## Format string used to automatically format the tooltip.
 @export_custom(PROPERTY_HINT_MULTILINE_TEXT, "") var tooltip_format_string: String = "min: %.0f, current: %.0f, max: %.0f"
 ## Properties of this [ShortVSlider] used for [member tooltip_format_string]. This is in CSV format.
@@ -30,12 +30,12 @@ class_name ShortVSlider extends VSlider
 
 #region virtual
 func _get_tooltip(_at_position: Vector2) -> String:
-	if !tooltip_enabled: return tooltip_text
+	if !tooltip_on: return tooltip_text
 	return tooltip_format_string % ArrayLib.get_object_properties(self, Array(ArrayLib.from_csv(tooltip_properties)))
 
 func _value_changed(_new_value: float) -> void:
 	if Engine.is_editor_hint(): return
-	if !bind_properties_enabled: return
+	if !bind_properties_on: return
 	for property_binding in bind_properties_array:
 		property_binding.update_nodes(self)
 		property_binding.apply()
