@@ -2,45 +2,58 @@
 ##
 ## Features movement via input actions, mouse dragging to pan (with optional bounds), zooming (with optional offset and limits), rotation, and decaying camera shake.
 ##[br]Each feature is toggleable in the inspector and in code.
+##[br][br][note]This assumes that the [Helper] class exists.[/note]
 
 @tool
 class_name ShortCamera2D extends Camera2D
 
 
 #region variables
+## Master runtime input gate. When [code]false[/code], camera input actions and mouse drag-panning are ignored.
+@export var input_on: bool = true
+
 @export_group("Move", "move_")
 
 ## Enables moving the camera via input actions.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_on: bool = false: set = set_move_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_on: bool = false:
+	set(value): move_on = value; _warn()
 
 ## Movement speed in [code]pixels/second[/code] at zoom 1.0. Can't be negative.
-@export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var move_speed: float = 600.0: set = set_move_speed
+@export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var move_speed: float = 600.0:
+	set(value): move_speed = maxf(value, 0.0)
 
 ## If [code]true[/code], movement directions rotate to match the camera view rotation.
 @export var move_in_view_space: bool = true
 
 ## Action for moving left.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_left: StringName = &"": set = set_move_left
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_left: StringName = &"":
+	set(value): move_left = value; _warn()
 
 ## Action for moving right.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_right: StringName = &"": set = set_move_right
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_right: StringName = &"":
+	set(value): move_right = value; _warn()
 
 ## Action for moving up.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_up: StringName = &"": set = set_move_up
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_up: StringName = &"":
+	set(value): move_up = value; _warn()
 
 ## Action for moving down.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_down: StringName = &"": set = set_move_down
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_down: StringName = &"":
+	set(value): move_down = value; _warn()
 
 @export_subgroup("Speed Modifiers", "move_")
 
 ## Enables move speed modifiers via input actions.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_speed_on: bool = false: set = set_move_speed_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var move_speed_on: bool = false:
+	set(value): move_speed_on = value; _warn()
 
 ## Action for moving faster.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_faster: StringName = &"": set = set_move_faster
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_faster: StringName = &"":
+	set(value): move_faster = value; _warn()
 
 ## Action for moving slower.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_slower: StringName = &"": set = set_move_slower
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var move_slower: StringName = &"":
+	set(value): move_slower = value; _warn()
 
 ## Move speed multiplier when moving faster.
 @export_custom(PROPERTY_HINT_NONE, "suffix:x") var move_speed_fast: float = 2.0
@@ -51,41 +64,50 @@ class_name ShortCamera2D extends Camera2D
 @export_group("Pan", "pan_")
 
 ## Enables mouse drag-panning.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_on: bool = false: set = set_pan_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_on: bool = false:
+	set(value): pan_on = value; _warn()
 
 ## Mouse buttons used to drag the camera.
-@export_flags("Left:1", "Right:2", "Middle:4", "Extra 1:128", "Extra 2:256") var pan_mouse_mask: int = MOUSE_BUTTON_MASK_RIGHT: set = set_pan_mouse_mask
+@export_flags("Left:1", "Right:2", "Middle:4", "Extra 1:128", "Extra 2:256") var pan_mouse_mask: int = MOUSE_BUTTON_MASK_RIGHT:
+	set(value): pan_mouse_mask = value; _warn()
 
 ## If [code]true[/code], mouse drag deltas rotate to match the camera view rotation. Disable when panning [member Camera2D.offset] or custom intermediate values.
 @export var pan_in_view_space: bool = true
 
 ## Controls which [Vector2] property is modified by panning. Default [member Node2D.position].
-@export var pan_property: StringName = &"position": set = set_pan_property
+@export var pan_property: StringName = &"position":
+	set(value): pan_property = value; _warn()
 
 @export_subgroup("Pan Limits", "pan_")
 
 ## Enables clamping [member pan_property] inside [member pan_limit_rect] when panning.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_limit_on: bool = false: set = set_pan_limit_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var pan_limit_on: bool = false:
+	set(value): pan_limit_on = value; _warn()
 
 ## Bounds used to clamp [member pan_property] when [member pan_limit_on] is [code]true[/code].
-@export var pan_limit_rect: Rect2 = Rect2(): set = set_pan_limit_rect
+@export var pan_limit_rect: Rect2 = Rect2():
+	set(value): pan_limit_rect = value; _warn()
 
 @export_group("Zoom", "zoom_")
 
 ## Enables stepped zooming via input actions.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var zoom_on: bool = false: set = set_zoom_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var zoom_on: bool = false:
+	set(value): zoom_on = value; _warn()
 
 ## Multiplier applied per zoom step.
-@export_custom(PROPERTY_HINT_NONE, "suffix:x") var zoom_factor: float = 1.2: set = set_zoom_factor
+@export_custom(PROPERTY_HINT_NONE, "suffix:x") var zoom_factor: float = 1.2:
+	set(value): zoom_factor = maxf(value, 1.001)
 
 ## If [code]true[/code], zooming keeps the mouse cursor pointing at the same position.
 @export var zoom_to_mouse: bool = true
 
 ## Action for zooming in.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var zoom_in: StringName = &"": set = set_zoom_in
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var zoom_in: StringName = &"":
+	set(value): zoom_in = value; _warn()
 
 ## Action for zooming out.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var zoom_out: StringName = &"": set = set_zoom_out
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var zoom_out: StringName = &"":
+	set(value): zoom_out = value; _warn()
 
 ## Controls which property is modified by zoom actions. Default [member Camera2D.zoom].
 @export var zoom_property: StringName = &"zoom": set = set_zoom_property
@@ -97,27 +119,33 @@ class_name ShortCamera2D extends Camera2D
 @export_subgroup("Zoom Limits", "zoom_")
 
 ## Enables zoom limits.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var zoom_limit_on: bool = false: set = set_zoom_limit_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var zoom_limit_on: bool = false:
+	set(value): zoom_limit_on = value; _warn()
 
 ## Minimum zoom limits.
-@export var zoom_min: Vector2 = Vector2(0.1, 0.1): set = set_zoom_min
+@export var zoom_min: Vector2 = Vector2(0.1, 0.1):
+	set(value): zoom_min = value; _warn()
 
 ## Maximum zoom limits.
-@export var zoom_max: Vector2 = Vector2(10.0, 10.0): set = set_zoom_max
+@export var zoom_max: Vector2 = Vector2(10.0, 10.0):
+	set(value): zoom_max = value; _warn()
 
 @export_group("Rotate", "rotate_")
 
 ## Enables rotating the camera via input actions.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var rotate_on: bool = false: set = set_rotate_on
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "") var rotate_on: bool = false:
+	set(value): rotate_on = value; _warn()
 
 ## Rotation speed in [code]radians/second[/code].
 @export_custom(PROPERTY_HINT_NONE, "suffix:rad/s") var rotate_speed: float = PI / 2.0
 
 ## Action for rotating counter-clockwise.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var rotate_left: StringName = &"": set = set_rotate_left
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var rotate_left: StringName = &"":
+	set(value): rotate_left = value; _warn()
 
 ## Action for rotating clockwise.
-@export_custom(PROPERTY_HINT_INPUT_NAME, "") var rotate_right: StringName = &"": set = set_rotate_right
+@export_custom(PROPERTY_HINT_INPUT_NAME, "") var rotate_right: StringName = &"":
+	set(value): rotate_right = value; _warn()
 
 @export_group("Shake", "shake_")
 
@@ -138,80 +166,10 @@ var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 #region setters
-func set_move_on(value: bool) -> void:
-	move_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_speed(value: float) -> void:
-	move_speed = maxf(value, 0.0)
-
-func set_move_left(value: StringName) -> void:
-	move_left = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_right(value: StringName) -> void:
-	move_right = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_up(value: StringName) -> void:
-	move_up = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_down(value: StringName) -> void:
-	move_down = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_speed_on(value: bool) -> void:
-	move_speed_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_faster(value: StringName) -> void:
-	move_faster = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_move_slower(value: StringName) -> void:
-	move_slower = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_pan_on(value: bool) -> void:
-	pan_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_pan_mouse_mask(value: int) -> void:
-	pan_mouse_mask = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_pan_property(value: StringName) -> void:
-	pan_property = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_pan_limit_on(value: bool) -> void:
-	pan_limit_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_pan_limit_rect(value: Rect2) -> void:
-	pan_limit_rect = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_zoom_on(value: bool) -> void:
-	zoom_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_zoom_factor(value: float) -> void:
-	zoom_factor = maxf(value, 1.001)
-
-func set_zoom_in(value: StringName) -> void:
-	zoom_in = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_zoom_out(value: StringName) -> void:
-	zoom_out = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
 func set_zoom_property(value: StringName) -> void:
 	zoom_property = value
 	_zoom_base_initialized = false
-	if Engine.is_editor_hint(): update_configuration_warnings()
+	_warn()
 
 func set_zoom_offset(value: Vector2) -> void:
 	if typeof(get(zoom_property)) != TYPE_VECTOR2:
@@ -227,30 +185,6 @@ func set_zoom_offset(value: Vector2) -> void:
 	_last_zoom_written = new_zoom
 	self[zoom_property] = new_zoom
 
-func set_zoom_limit_on(value: bool) -> void:
-	zoom_limit_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_zoom_min(value: Vector2) -> void:
-	zoom_min = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_zoom_max(value: Vector2) -> void:
-	zoom_max = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_rotate_on(value: bool) -> void:
-	rotate_on = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_rotate_left(value: StringName) -> void:
-	rotate_left = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
-func set_rotate_right(value: StringName) -> void:
-	rotate_right = value
-	if Engine.is_editor_hint(): update_configuration_warnings()
-
 func set_shake_on(value: bool) -> void:
 	shake_on = value
 	if !shake_on:
@@ -265,31 +199,21 @@ func set_shake_on(value: bool) -> void:
 #region getters
 ## Calculates desired movement vector normalized to 1.
 func get_move_direction() -> Vector2:
-	var result: Vector2 = Vector2.ZERO
-	if move_up: result += Vector2.UP * Input.get_action_strength(move_up)
-	if move_down: result += Vector2.DOWN * Input.get_action_strength(move_down)
-	if move_left: result += Vector2.LEFT * Input.get_action_strength(move_left)
-	if move_right: result += Vector2.RIGHT * Input.get_action_strength(move_right)
-	if result.length() > 1.0:
-		result = result.normalized()
-	return result
+	if !input_on: return Vector2.ZERO
+	return Vector2(Helper.get_input_axis(move_left, move_right), Helper.get_input_axis(move_up, move_down)).limit_length(1.0)
 
 ## Calculates desired movement speed multiplier.
 func get_move_speed_multi() -> float:
 	var result: float = 1.0
-	if move_speed_on:
-		if move_faster and Input.is_action_pressed(move_faster):
-			result *= move_speed_fast
-		if move_slower and Input.is_action_pressed(move_slower):
-			result *= move_speed_slow
+	if !move_speed_on or !input_on: return result
+	if InputMap.has_action(move_faster) and Input.is_action_pressed(move_faster): result *= move_speed_fast
+	if InputMap.has_action(move_slower) and Input.is_action_pressed(move_slower): result *= move_speed_slow
 	return result
 
 ## Calculates desired rotation direction (-1.0 for counter-clockwise, 1.0 for clockwise).
 func get_rotate_direction() -> float:
-	var result: float = 0.0
-	if rotate_left: result -= Input.get_action_strength(rotate_left)
-	if rotate_right: result += Input.get_action_strength(rotate_right)
-	return result
+	if !input_on: return 0.0
+	return Helper.get_input_axis(rotate_left, rotate_right)
 #endregion getters
 
 
@@ -342,12 +266,12 @@ func _set(property: StringName, _value: Variant) -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint(): return
+	if Engine.is_editor_hint() or !input_on: return
 	
 	if zoom_on:
-		if zoom_in and event.is_action_pressed(zoom_in):
+		if InputMap.has_action(zoom_in) and event.is_action_pressed(zoom_in):
 			do_zoom_in(zoom_to_mouse)
-		elif zoom_out and event.is_action_pressed(zoom_out):
+		elif InputMap.has_action(zoom_out) and event.is_action_pressed(zoom_out):
 			do_zoom_out(zoom_to_mouse)
 	
 	if pan_on and event is InputEventMouseMotion:
@@ -407,6 +331,9 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 #region internal
+func _warn() -> void:
+	if Engine.is_editor_hint(): update_configuration_warnings()
+
 func _apply_pan(relative_mouse_delta: Vector2) -> void:
 	if typeof(get(pan_property)) != TYPE_VECTOR2: return
 	var mouse_delta: Vector2 = relative_mouse_delta / zoom

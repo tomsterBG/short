@@ -492,6 +492,12 @@ func test_get_move_speed_multi() -> void:
 	assert_almost_eq(character.get_move_speed_multi(), 0.375, GConst.ERROR_INTERVAL)
 	character.input_on = true
 	Input.action_release(&"walk_up")
+	
+	# Non-existent actions are safely ignored without InputMap errors.
+	character.is_crouching = false
+	character.move_faster = &"nonexistent_fast"
+	character.move_slower = &"nonexistent_slow"
+	assert_almost_eq(character.get_move_speed_multi(), 0.75, GConst.ERROR_INTERVAL)
 
 func test_get_horizontal_velocity_and_speed() -> void:
 	character.velocity = Vector3(3.0, 50.0, -4.0)
@@ -818,6 +824,11 @@ func test_simulate_movement_and_jump_input() -> void:
 	assert_signal_emit_count(character, &"jump_pressed", 1)
 	character.simulate_movement(delta, Vector3.ZERO, 1.0)
 	assert_signal_emit_count(character, &"jumped", 1)
+	
+	character.jump_action = &"nonexistent_jump"
+	character._unhandled_input(event)
+	assert_signal_emit_count(character, &"jump_pressed", 1)
+	character.jump_action = &"walk_up"
 
 func test_jump_on_toggled_off_clears_queued_jump() -> void:
 	character.simulation_mode = ShortCharacter3D.SimulationMode.PHYSICS_PROCESS

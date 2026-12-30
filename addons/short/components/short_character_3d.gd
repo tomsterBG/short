@@ -394,9 +394,9 @@ func get_move_speed_multi() -> float:
 	if climb_on and is_climbing:
 		result *= climb_speed_multi
 	if move_speed_on and input_on:
-		if move_faster and Input.is_action_pressed(move_faster) and !(crouch_on and is_crouching):
+		if InputMap.has_action(move_faster) and Input.is_action_pressed(move_faster) and !(crouch_on and is_crouching):
 			result *= move_speed_fast
-		if move_slower and Input.is_action_pressed(move_slower):
+		if InputMap.has_action(move_slower) and Input.is_action_pressed(move_slower):
 			result *= move_speed_slow
 	return result
 
