@@ -825,6 +825,7 @@ func test_simulate_movement_and_jump_input() -> void:
 	character.simulate_movement(delta, Vector3.ZERO, 1.0)
 	assert_signal_emit_count(character, &"jumped", 1)
 	
+	character.simulation_mode = ShortCharacter3D.SimulationMode.PHYSICS_PROCESS
 	character.jump_action = &"nonexistent_jump"
 	character._unhandled_input(event)
 	assert_signal_emit_count(character, &"jump_pressed", 1)
@@ -1024,6 +1025,10 @@ func test_crouch_and_can_stand_up() -> void:
 	character.simulation_mode = ShortCharacter3D.SimulationMode.MANUAL
 	character.simulate_movement(0.5, Vector3.ZERO, 1.0)
 	assert_false(character.is_crouching, "MANUAL mode does not auto-simulate crouch inside simulate_movement.")
+	
+	character.crouch_action = &"nonexistent_crouch"
+	assert_false(character.get_wants_crouch())
+	character.crouch_action = &"walk_down"
 
 func test_step_up() -> void:
 	character.simulation_mode = ShortCharacter3D.SimulationMode.MANUAL

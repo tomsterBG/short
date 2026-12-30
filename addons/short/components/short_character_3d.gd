@@ -417,7 +417,7 @@ func get_jump_speed() -> float:
 
 ## Returns [code]true[/code] if [member crouch_action] is currently held and [member input_on] is [code]true[/code].
 func get_wants_crouch() -> bool:
-	return input_on and crouch_action != &"" and Input.is_action_pressed(crouch_action)
+	return input_on and InputMap.has_action(crouch_action) and Input.is_action_pressed(crouch_action)
 #endregion getters
 
 
@@ -607,7 +607,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if look_on and event is InputEventMouseMotion:
 		if !look_require_captured_mouse or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			apply_look((event as InputEventMouseMotion).screen_relative)
-	if jump_on and jump_action and event.is_action_pressed(jump_action):
+	if jump_on and InputMap.has_action(jump_action) and event.is_action_pressed(jump_action):
 		jump_pressed.emit()
 		_jump_queued = true
 		jump_buffer_time_left = jump_buffer_time
