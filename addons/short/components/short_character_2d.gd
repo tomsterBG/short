@@ -1,5 +1,7 @@
 # IDEAS:
-# - wall slide / wall jump
+# - hide move_up/move_down exports when motion_mode is GROUNDED, may also do for 3D if applicable
+# - extract common code with 3D character if needed
+# - check why get_body_gravity_2d isn't working/isn't used, as it specifically was made to replace _get_effective_gravity
 
 ## A 2D character that can be controlled by input actions.
 ##
@@ -221,15 +223,17 @@ func get_jump_height() -> float:
 	var gravity_mag: float = _get_default_gravity_mag()
 	return (jump_velocity * jump_velocity) / (2.0 * gravity_mag) if gravity_mag > 0.0 else 0.0
 
-## Calculates desired movement vector normalized to length [code]1.0[/code].
+## Calculates desired world-space movement vector normalized to length at most [code]1.0[/code].
 func get_move_direction() -> Vector2:
-	var result: Vector2 = Vector2.ZERO
-	if move_left: result += Vector2.LEFT * Input.get_action_strength(move_left)
-	if move_right: result += Vector2.RIGHT * Input.get_action_strength(move_right)
+	var input: Vector2 = Vector2.ZERO
+	if move_left: input.x -= Input.get_action_strength(move_left)
+	if move_right: input.x += Input.get_action_strength(move_right)
 	if motion_mode == MOTION_MODE_FLOATING:
-		if move_up: result += Vector2.UP * Input.get_action_strength(move_up)
-		if move_down: result += Vector2.DOWN * Input.get_action_strength(move_down)
-	return result.normalized() if result.length() > 1.0 else result
+		if move_up: input.y -= Input.get_action_strength(move_up)
+		if move_down: input.y += Input.get_action_strength(move_down)
+		return input.limit_length(1.0)
+	var right: Vector2 = Vector2(-up_direction.y, up_direction.x)
+	return right * clampf(input.x, -1.0, 1.0)
 
 ## Calculates desired movement speed multiplier.
 func get_move_speed_multi() -> float:
@@ -273,8 +277,10 @@ func calculate_velocity(current_velocity: Vector2, delta: float, move_direction:
 		return _approach_velocity(result, move_direction * target_speed, move_direction.is_zero_approx(), delta)
 	
 	var vertical_vel: Vector2 = result.project(up_direction)
-	var right: Vector2 = Vector2(-up_direction.y, up_direction.x)
-	var horizontal_vel: Vector2 = _approach_velocity(result - vertical_vel, right * move_direction.x * target_speed, is_zero_approx(move_direction.x), delta)
+	var horizontal_dir: Vector2 = move_direction.slide(up_direction)
+	if horizontal_dir.length() > 1.0:
+		horizontal_dir = horizontal_dir.normalized()
+	var horizontal_vel: Vector2 = _approach_velocity(result - vertical_vel, horizontal_dir * target_speed, horizontal_dir.is_zero_approx(), delta)
 	return horizontal_vel + vertical_vel
 
 ## Runs one simulation step using [param move_direction] and [param speed_multi]: updates [member CharacterBody2D.velocity], handles queued/buffered jumps, calls [method CharacterBody2D.move_and_slide], and refreshes floor timers.

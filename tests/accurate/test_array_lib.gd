@@ -105,10 +105,10 @@ func test_contains_all():
 	assert_false(ArrayLib.contains_all(objects_read, [objects_read[0], marker, objects_read[1]]))
 
 func test_get_children():
-	var leaf := TestTreeObject.new(10)
-	var branch := TestTreeObject.new(2, [leaf])
-	var root := TestTreeObject.new(1, [branch])
-	root.box = TestChildrenBox.new([branch])
+	var leaf := DummyTreeObject.new(10)
+	var branch := DummyTreeObject.new(2, [leaf])
+	var root := DummyTreeObject.new(1, [branch])
+	root.box = DummyChildrenBox.new([branch])
 	
 	var context := ArrayLib.FindObjectContext.new([], func(_obj: Object) -> bool: return false)
 	assert_eq(context.get_children(root), [])
@@ -134,17 +134,17 @@ func test_find_object():
 		func(obj: Object) -> bool: return obj[&"gizmo_extents"] == 3.0)
 	assert_eq(ArrayLib.find_object(context), objects_read[1])
 	
-	var deep_leaf := TestTreeObject.new(42)
-	var mid := TestTreeObject.new(2, [deep_leaf])
-	var root := TestTreeObject.new(1, [mid])
-	root.box = TestChildrenBox.new([mid])
-	mid.box = TestChildrenBox.new([deep_leaf])
+	var deep_leaf := DummyTreeObject.new(42)
+	var mid := DummyTreeObject.new(2, [deep_leaf])
+	var root := DummyTreeObject.new(1, [mid])
+	root.box = DummyChildrenBox.new([mid])
+	mid.box = DummyChildrenBox.new([deep_leaf])
 	var roots: Array[Object] = [root]
 	
 	for children_path: StringName in [&"children", &"box.array", &"get_my_children()", &"box.get_array()"]:
 		var tree_context := ArrayLib.FindObjectContext.new(
 			roots,
-			func(obj: Object) -> bool: return (obj as TestTreeObject).id == 42,
+			func(obj: Object) -> bool: return (obj as DummyTreeObject).id == 42,
 			children_path)
 		assert_eq(ArrayLib.find_object(tree_context), deep_leaf)
 		assert_eq(tree_context.objects, roots, "Must not mutate context.objects during recursion.")
@@ -155,18 +155,18 @@ func test_find_objects():
 		func(obj: Object) -> bool: return obj[&"gizmo_extents"] == 3.0)
 	assert_eq(ArrayLib.find_objects(context), [objects_read[1], objects_read[3]])
 	
-	var match_1 := TestTreeObject.new(7)
-	var match_2 := TestTreeObject.new(7)
-	var mid := TestTreeObject.new(2, [match_1])
-	var root := TestTreeObject.new(7, [mid, match_2])
-	root.box = TestChildrenBox.new([mid, match_2])
-	mid.box = TestChildrenBox.new([match_1])
+	var match_1 := DummyTreeObject.new(7)
+	var match_2 := DummyTreeObject.new(7)
+	var mid := DummyTreeObject.new(2, [match_1])
+	var root := DummyTreeObject.new(7, [mid, match_2])
+	root.box = DummyChildrenBox.new([mid, match_2])
+	mid.box = DummyChildrenBox.new([match_1])
 	var roots: Array[Object] = [root]
 	
 	for children_path: StringName in [&"children", &"box.array", &"get_my_children()", &"box.get_array()"]:
 		var tree_context := ArrayLib.FindObjectContext.new(
 			roots,
-			func(obj: Object) -> bool: return (obj as TestTreeObject).id == 7,
+			func(obj: Object) -> bool: return (obj as DummyTreeObject).id == 7,
 			children_path)
 		assert_eq(ArrayLib.find_objects(tree_context), [root, match_1, match_2])
 		assert_eq(tree_context.objects, roots, "Must not mutate context.objects during recursion.")
@@ -247,7 +247,7 @@ func test_from_csv():
 
 
 #region classes
-class TestChildrenBox:
+class DummyChildrenBox:
 	var array: Array = []
 	
 	
@@ -258,10 +258,10 @@ class TestChildrenBox:
 	func get_array() -> Array:
 		return array
 
-class TestTreeObject:
+class DummyTreeObject:
 	var id: int = 0
 	var children: Array = []
-	var box: TestChildrenBox
+	var box: DummyChildrenBox
 	
 	
 	func _init(p_id: int = 0, p_children: Array = []) -> void:
