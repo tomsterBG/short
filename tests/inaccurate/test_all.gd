@@ -1,10 +1,6 @@
 extends GutTest
 
 
-#region constants
-#endregion constants
-
-
 #region tests
 func test_health_many_shields():
 	var health := Health.new()

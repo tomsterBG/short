@@ -10,7 +10,6 @@ var attachment: Attachment2D
 func before_each():
 	attachment = Attachment2D.new()
 	add_child_autofree(attachment)
-	watch_signals(attachment)
 #endregion virtual
 
 
