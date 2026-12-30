@@ -7,6 +7,13 @@ const INCLUDES_EXTENSION = true
 #endregion constants
 
 
+#region virtual
+func after_each() -> void:
+	Input.action_release(&"walk_left")
+	Input.action_release(&"walk_right")
+#endregion virtual
+
+
 #region tests
 func test_get_dir_children():
 	var dir_children := Helper.get_dir_children("res://")
@@ -38,6 +45,17 @@ func test_get_node():
 	assert_eq(Helper.get_node(node, "Node4"), node.get_node(^"Node4"))
 	assert_eq(Helper.get_node(node, ^"Node4", &"Group2"), node.get_node(^"Node2/Node4"))
 	assert_eq(Helper.get_node(node, "Node4", "Group2"), node.get_node(^"Node2/Node4"))
+
+func test_get_input_axis():
+	assert_eq(Helper.get_input_axis(&"", &""), 0.0)
+	Input.action_press(&"walk_right")
+	assert_eq(Helper.get_input_axis(&"", &""), 0.0)
+	assert_eq(Helper.get_input_axis(&"wl", &"wr"), 0.0)
+	assert_eq(Helper.get_input_axis(&"walk_left", &"walk_right"), 1.0)
+	Input.action_press(&"walk_left", 0.4)
+	assert_almost_eq(Helper.get_input_axis(&"walk_left", &"walk_right"), 0.6, GConst.ERROR_INTERVAL)
+	Input.action_release(&"walk_right")
+	assert_almost_eq(Helper.get_input_axis(&"walk_left", &"walk_right"), -0.4, GConst.ERROR_INTERVAL)
 
 func test_save_resource():
 	var resource := Resource.new()

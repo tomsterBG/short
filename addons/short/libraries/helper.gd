@@ -79,6 +79,13 @@ static func get_node(node: Node, path: NodePath, group: StringName = &"") -> Nod
 		return node.get_node(path)
 	else:
 		return node.get_tree().get_first_node_in_group(group).get_node(path)
+
+## Works exactly like [method Input.get_axis], while safely ignoring non-existent actions.
+static func get_input_axis(negative_action: StringName, positive_action: StringName) -> float:
+	var result: float = 0.0
+	if InputMap.has_action(negative_action): result -= Input.get_action_strength(negative_action)
+	if InputMap.has_action(positive_action): result += Input.get_action_strength(positive_action)
+	return result
 #endregion getters
 
 
