@@ -1,7 +1,6 @@
 # IDEAS:
 # - hide move_up/move_down exports when motion_mode is GROUNDED, may also do for 3D if applicable
 # - extract common code with 3D character if needed
-# - check why get_body_gravity_2d isn't working/isn't used, as it specifically was made to replace _get_effective_gravity
 
 ## A 2D character that can be controlled by input actions.
 ##

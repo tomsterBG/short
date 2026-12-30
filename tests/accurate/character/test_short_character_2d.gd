@@ -7,10 +7,11 @@ var character: ShortCharacter2D
 
 
 #region getters
-func _get_project_gravity() -> Vector2:
-	var gravity_vector: Vector2 = ProjectSettings.get_setting("physics/2d/default_gravity_vector", Vector2.DOWN)
-	var gravity_strength: float = ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)
-	return gravity_vector * gravity_strength
+func _get_property_usage(obj: Object, prop_name: StringName) -> int:
+	for prop: Dictionary in obj.get_property_list():
+		if prop.name == prop_name:
+			return prop.usage
+	return 0
 #endregion getters
 
 
@@ -28,12 +29,6 @@ func _add_floor(pos := Vector2(0.0, 20.0), size := Vector2(200.0, 20.0)) -> Stat
 	_add_rect_shape(floor_body, size)
 	add_child_autofree(floor_body)
 	return floor_body
-
-func _get_property_usage(obj: Object, prop_name: StringName) -> int:
-	for prop: Dictionary in obj.get_property_list():
-		if prop.name == prop_name:
-			return prop.usage
-	return 0
 #endregion methods
 
 
@@ -293,6 +288,18 @@ func test_get_move_direction() -> void:
 	assert_almost_eq(character.get_move_direction().x, 0.4, GConst.ERROR_INTERVAL)
 	Input.action_press(&"walk_left", 0.4)
 	assert_almost_eq(character.get_move_direction().x, 0.0, GConst.ERROR_INTERVAL)
+	
+	Input.action_release(&"walk_left")
+	Input.action_release(&"walk_right")
+	Input.action_release(&"walk_up")
+	Input.action_release(&"walk_down")
+	
+	# Grounded mode maps input along right = Vector2(-up_direction.y, up_direction.x).
+	character.up_direction = Vector2.RIGHT
+	Input.action_press(&"walk_right")
+	assert_eq(character.get_move_direction(), Vector2.DOWN)
+	Input.action_release(&"walk_right")
+	character.up_direction = Vector2.UP
 
 func test_get_move_speed_multi() -> void:
 	character.move_faster = &"walk_up"
@@ -412,7 +419,7 @@ func test_calculate_velocity_floating() -> void:
 	# Gravity.
 	character.gravity_on = true
 	character.gravity_multiplier = 2.0
-	assert_eq(character.calculate_velocity(Vector2.ZERO, 0.1, Vector2.ZERO, 1.0), _get_project_gravity() * 2.0 * 0.1)
+	assert_eq(character.calculate_velocity(Vector2.ZERO, 0.1, Vector2.ZERO, 1.0), Physics.get_default_gravity_2d() * 2.0 * 0.1)
 	assert_eq(character.calculate_velocity(Vector2.ZERO, 0.0, Vector2.ZERO, 1.0), Vector2.ZERO)
 	character.gravity_on = false
 	
@@ -443,7 +450,7 @@ func test_calculate_velocity_grounded() -> void:
 	character.move_on = true
 	
 	# Instant horizontal snap preserves vertical gravity (including zeroing horizontal on no input).
-	var expected_y: float = _get_project_gravity().y * 0.1
+	var expected_y: float = Physics.get_default_gravity_2d().y * 0.1
 	var result: Vector2 = character.calculate_velocity(Vector2(0.0, 100.0), 0.1, Vector2.RIGHT, 1.0)
 	assert_almost_eq(result.x, 300.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(result.y, 100.0 + expected_y, GConst.ERROR_INTERVAL)
@@ -464,11 +471,11 @@ func test_calculate_velocity_grounded() -> void:
 	assert_almost_eq(result.x, 250.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(result.y, 100.0 + expected_y, GConst.ERROR_INTERVAL)
 	
-	# Custom up_direction (wall-running: up = RIGHT, horizontal axis = DOWN).
+	# Custom up_direction (wall-running: up = RIGHT, world-space move_direction = DOWN).
 	character.gravity_on = false
 	character.move_accel_on = false
 	character.up_direction = Vector2.RIGHT
-	result = character.calculate_velocity(Vector2(-50.0, 0.0), 0.1, Vector2.RIGHT, 1.0)
+	result = character.calculate_velocity(Vector2(-50.0, 0.0), 0.1, Vector2.DOWN, 1.0)
 	assert_almost_eq(result.x, -50.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(result.y, 300.0, GConst.ERROR_INTERVAL)
 
