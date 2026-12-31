@@ -36,10 +36,10 @@ func test_set_button():
 	assert_eq(player._get_configuration_warnings().size(), 0)
 	
 	player.button = button_2
-	assert_false(button_1.pressed.is_connected(player._on_button_pressed), "Old button signal disconnected.")
-	assert_false(button_1.mouse_entered.is_connected(player._on_button_mouse_entered), "Old button hover signal disconnected.")
-	assert_true(button_2.pressed.is_connected(player._on_button_pressed), "New button signal connected.")
-	assert_true(button_2.mouse_entered.is_connected(player._on_button_mouse_entered), "New button hover signal connected.")
+	assert_false(button_1.pressed.is_connected(player._on_button_pressed))
+	assert_false(button_1.mouse_entered.is_connected(player._on_button_mouse_entered))
+	assert_true(button_2.pressed.is_connected(player._on_button_pressed))
+	assert_true(button_2.mouse_entered.is_connected(player._on_button_mouse_entered))
 	
 	player.button = null
 	assert_false(button_2.pressed.is_connected(player._on_button_pressed))
