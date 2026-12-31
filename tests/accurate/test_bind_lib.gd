@@ -1,14 +1,25 @@
 extends GutTest
 
 
-#region tests
-func test_bind():
-	var fold_button := FoldButton.new()
-	var control := Control.new()
+#region variables
+var fold_button: FoldButton
+var control: Control
+var context: BindLib.BindContext
+#endregion variables
+
+
+#region virtual
+func before_each() -> void:
+	fold_button = FoldButton.new()
+	control = Control.new()
 	add_child_autofree(fold_button)
 	add_child_autofree(control)
-	
-	var context := BindLib.BindContext.new(fold_button, &"button_pressed", control, &"visible", &"pressed")
+	context = BindLib.BindContext.new(fold_button, &"button_pressed", control, &"visible", &"pressed")
+#endregion virtual
+
+
+#region tests
+func test_bind_source_property() -> void:
 	assert_false(fold_button.button_pressed)
 	assert_true(control.visible)
 	
@@ -23,15 +34,8 @@ func test_bind():
 	fold_button.pressed.emit()
 	assert_true(fold_button.button_pressed)
 	assert_true(control.visible)
-	
-	for connection in fold_button.pressed.get_connections():
-		fold_button.pressed.disconnect(connection.callable)
-	
-	fold_button.toggle()
-	fold_button.pressed.emit()
-	assert_false(fold_button.button_pressed)
-	assert_true(control.visible)
-	
+
+func test_bind_signal_arg_1_is_value() -> void:
 	context.source_signal = &"toggled"
 	context.bind_mode = BindLib.BindContext.BindMode.SIGNAL_ARG_1_IS_VALUE
 	BindLib.bind(context)
