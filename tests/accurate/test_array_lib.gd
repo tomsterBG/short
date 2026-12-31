@@ -135,7 +135,8 @@ func test_find_object():
 		objects_read,
 		func(obj: Object) -> bool: return obj[&"gizmo_extents"] == 3.0)
 	assert_eq(ArrayLib.find_object(context), objects_read[1])
-	
+
+func test_find_object_recursive():
 	var deep_leaf := DummyTreeObject.new(42)
 	var mid := DummyTreeObject.new(2, [deep_leaf])
 	var root := DummyTreeObject.new(1, [mid])
@@ -156,7 +157,8 @@ func test_find_objects():
 		objects_read,
 		func(obj: Object) -> bool: return obj[&"gizmo_extents"] == 3.0)
 	assert_eq(ArrayLib.find_objects(context), [objects_read[1], objects_read[3]])
-	
+
+func test_find_objects_recursive():
 	var match_1 := DummyTreeObject.new(7)
 	var match_2 := DummyTreeObject.new(7)
 	var mid := DummyTreeObject.new(2, [match_1])
