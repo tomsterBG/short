@@ -12,7 +12,7 @@ func test_circle():
 	assert_eq(PolyLib.circle(4, 4).size(), 4)
 	assert_eq(PolyLib.circle(0, 4)[0].length(), 0.0)
 	assert_eq(PolyLib.circle(4, 4)[0].length(), 4.0)
-	# Clockwise square
+	
 	assert_almost_eq(PolyLib.circle(4, 4)[0].x, 4.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.circle(4, 4)[0].y, 0.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.circle(4, 4)[1].x, 0.0, GConst.ERROR_INTERVAL)
@@ -21,7 +21,8 @@ func test_circle():
 	assert_almost_eq(PolyLib.circle(4, 4)[2].y, 0.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.circle(4, 4)[3].x, 0.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.circle(4, 4)[3].y, -4.0, GConst.ERROR_INTERVAL)
-	# Clockwise square, off to the right, rotated 90°
+
+func test_circle_offset_and_rotated():
 	assert_almost_eq(PolyLib.circle(4, 4, Vector2.RIGHT, PI/2)[0].x, 1.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.circle(4, 4, Vector2.RIGHT, PI/2)[0].y, 4.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.circle(4, 4, Vector2.RIGHT, PI/2)[1].x, -3.0, GConst.ERROR_INTERVAL)
@@ -37,10 +38,7 @@ func test_arc():
 	arc_context.to_angle = deg_to_rad(90)
 	arc_context.radius = 3
 	assert_eq(PolyLib.arc(arc_context)[0].length(), 3.0, "Radius of 3.")
-	# Bottom right 90° arc
-	arc_context.from_angle = 0
-	arc_context.to_angle = deg_to_rad(90)
-	arc_context.radius = 3
+	
 	arc_context.vertices = 4
 	assert_almost_eq(PolyLib.arc(arc_context)[0].x, 3.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.arc(arc_context)[0].y, 0.0, GConst.ERROR_INTERVAL)
@@ -50,9 +48,9 @@ func test_arc():
 	assert_almost_eq(PolyLib.arc(arc_context)[2].y, Vector2(3, 0).rotated(deg_to_rad(60)).y, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.arc(arc_context)[3].x, 0.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.arc(arc_context)[3].y, 3.0, GConst.ERROR_INTERVAL)
-	# Bottom right 90° reverse arc
-	arc_context.from_angle = deg_to_rad(90)
-	arc_context.to_angle = 0
+
+func test_arc_reverse():
+	var arc_context := PolyLib.ArcContext.new(deg_to_rad(90), 0, 3, 4)
 	assert_almost_eq(PolyLib.arc(arc_context)[0].x, 0.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.arc(arc_context)[0].y, 3.0, GConst.ERROR_INTERVAL)
 	assert_almost_eq(PolyLib.arc(arc_context)[1].x, Vector2(3, 0).rotated(deg_to_rad(60)).x, GConst.ERROR_INTERVAL)
