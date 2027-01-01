@@ -128,6 +128,10 @@
 					"done": false
 				},
 				{
+					"details": "cog_2d\n(radius, teeth, inner radius)\nmissing teeth mask - a repeated integer bitmask, allows you to toggle any tooth",
+					"done": false
+				},
+				{
 					"details": "border_2d\nTakes any shape, assumes continuity and draws a border around it.",
 					"done": false
 				},
@@ -184,7 +188,7 @@
 					"done": false
 				},
 				{
-					"details": "ensure consistency",
+					"details": "ensure consistency\nAcross the entire project, be it code structure, variable names, code order, documentation style, editor export design, configuration warnings, etc.\nWording should feel written by one person across the whole project in the style of official Godot docs.",
 					"done": false
 				}
 			]
